@@ -140,9 +140,9 @@
           </div>
         </div>
         <div>
-          <label class="block text-[10px] font-bold text-[#8C7F77] mb-1"><i class="fa-brands fa-line text-[#06C755] mr-1"></i>我的 LINE ID 或加好友連結 <span class="text-[#D67D6A]">*</span></label>
-          <input type="text" id="p_lineUrl" placeholder="例：abc1234 或 https://line.me/ti/p/..." class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-3 text-xs font-bold outline-none">
-          <p class="text-[10px] text-[#A69A94] mt-1">讓鄰居付款時能一鍵跳轉到你的 1 對 1 聊天室</p>
+          <label class="block text-[10px] font-bold text-[#8C7F77] mb-1"><i class="fa-brands fa-line text-[#06C755] mr-1"></i>我的 LINE 個人連結（推薦）或 ID <span class="text-[#D67D6A]">*</span></label>
+          <input type="text" id="p_lineUrl" placeholder="https://line.me/ti/p/..." class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-3 text-xs font-bold outline-none">
+          <p class="text-[10px] text-[#8C7D74] mt-1.5 leading-relaxed bg-[#F4FBF6] border border-[#CBEAD5] rounded-lg p-2">💡 <b>建議貼「個人連結」</b>（沒開 ID 搜尋也能直接打開）：<br>LINE 首頁 → 右上加好友 → 行動條碼 → 我的行動條碼 → <b>複製連結</b></p>
         </div>
         <button id="btnSaveProfile" onclick="saveProfile()" class="w-full fab-btn text-white font-bold py-3.5 rounded-xl tracking-widest mt-1">完成綁定</button>
       </div>
@@ -274,10 +274,10 @@
   </nav>
 
   <script>
-         // ==================== ⚠️ 上線前只需修改這 2 行 ====================
+     // ==================== ⚠️ 上線前只需修改這 2 行 ====================
     const LIFF_ID = "2013493495-rTPyW9AS"; // 例：2001234567-AbCdEfGh
     const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwhp_ONZ-g-o_gWk332w1v0iM49dqxjEzPg39fIGbYucO0iYFQXbFkkSN0U4cPTSt9q/exec"; // 例：https://script.google.com/macros/s/xxxx/exec
-    // ====================================================================================================================================
+    // ===================================================================
 
     let idToken = "";
     let userProfile = {};
