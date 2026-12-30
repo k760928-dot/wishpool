@@ -118,7 +118,7 @@
   </div>
 
   <!-- 個人資料綁定彈窗 (極簡 3 欄必填) -->
-  <div id="profileModal" class="fixed inset-0 bg-black/50 z-[70] flex items-center justify-center hide px-4 backdrop-blur-sm" onclick="if(event.target===this && userProfile.doorNumber && userProfile.hostLineUrl)this.classList.add('hide')">
+  <div id="profileModal" class="fixed inset-0 bg-black/50 z-[70] flex items-center justify-center hide px-4 backdrop-blur-sm" onclick="if(event.target===this && userProfile.doorNumber)this.classList.add('hide')">
     <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
       <button id="btnCloseProfile" class="absolute top-4 right-4 w-8 h-8 bg-gray-50 rounded-full text-gray-400" onclick="document.getElementById('profileModal').classList.add('hide')"><i class="fa-solid fa-xmark"></i></button>
       <div class="flex items-center gap-3 mb-5 border-b border-[#EFEBE6] pb-4">
@@ -140,7 +140,7 @@
           </div>
         </div>
         <div>
-          <label class="block text-[10px] font-bold text-[#8C7F77] mb-1"><i class="fa-brands fa-line text-[#06C755] mr-1"></i>我的 LINE 個人連結（推薦）或 ID <span class="text-[#D67D6A]">*</span></label>
+          <label class="block text-[10px] font-bold text-[#8C7F77] mb-1"><i class="fa-brands fa-line text-[#06C755] mr-1"></i>我的 LINE 個人連結（選填，有填可一鍵直開）</label>
           <input type="text" id="p_lineUrl" placeholder="https://line.me/ti/p/..." class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-3 text-xs font-bold outline-none">
           <p class="text-[10px] text-[#8C7D74] mt-1.5 leading-relaxed bg-[#F4FBF6] border border-[#CBEAD5] rounded-lg p-2">💡 <b>建議貼「個人連結」</b>（沒開 ID 搜尋也能直接打開）：<br>LINE 首頁 → 右上加好友 → 行動條碼 → 我的行動條碼 → <b>複製連結</b></p>
         </div>
@@ -393,7 +393,7 @@
           if (cachedLobby && Array.isArray(cachedLobby)) globalGroupData = cachedLobby;
         } catch(e) {}
 
-        if (!me.registered || !me.profile.hostLineUrl) {
+        if (!me.registered) {
           showView("lobbyView");
           openProfileModal(true);
           fetchLobbyData();
@@ -489,7 +489,7 @@
       const door = document.getElementById("p_door").value.trim().toUpperCase();
       const nick = document.getElementById("p_nickname").value.trim();
       const lineUrl = document.getElementById("p_lineUrl").value.trim();
-      if (!door || !nick || !lineUrl) return showToast("請填寫戶號、稱呼與 LINE ID", "error");
+      if (!door || !nick) return showToast("請填寫戶號與稱呼", "error");
       const btn = document.getElementById("btnSaveProfile");
       btn.disabled = true; btn.innerText = "儲存中...";
       const res = await callAPI("saveProfile", {
