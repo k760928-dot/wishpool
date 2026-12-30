@@ -194,8 +194,8 @@
         </div>
         <div class="bg-white p-4 rounded-xl border border-[#EFEBE6] relative shadow-sm">
           <label class="block text-xs font-bold mb-2 text-[#5C4B43]">🪄 AI 菜單自動打字</label>
-          <input type="file" accept="image/*" onchange="processAIUpload(event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
-          <div class="bg-[#FDFBF8] border border-[#EFEBE6] text-xs font-bold py-3 text-center rounded-xl text-[#8C7F77]"><i class="fa-solid fa-camera mr-1 text-[#D67D6A]"></i> 拍照辨識菜單</div>
+          <input type="file" accept="image/*" multiple onchange="processAIUpload(event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+          <div class="bg-[#FDFBF8] border border-[#EFEBE6] text-xs font-bold py-3 text-center rounded-xl text-[#8C7F77]"><i class="fa-solid fa-camera mr-1 text-[#D67D6A]"></i> 選擇菜單照片（可多張一起辨識）</div>
           <div id="aiStatus" class="hide text-[10px] text-[#D67D6A] text-center mt-2 font-bold"><i class="fa-solid fa-spinner fa-spin"></i> AI 努力辨識中...</div>
         </div>
         <div class="border border-[#EFEBE6] p-4 rounded-xl bg-white shadow-sm">
@@ -254,6 +254,7 @@
     let currentTab = "calendar", globalGroupData = [], currentCalDate = new Date(), currentDetailData = null;
     let currentCoverBase64 = "", currentPayQrBase64 = "", currentFilterType = "all", isFetching = false;
     let payModalGroupId = "";
+    let detailCache = {}; // 團購明細記憶體快取，切換頁面秒開
 
     const Toast = Swal.mixin({ toast: true, position: "top", showConfirmButton: false, timer: 2000, background: "rgba(30,30,30,0.88)", color: "#fff", customClass: { popup: "rounded-2xl" } });
     const AppSwal = Swal.mixin({ confirmButtonColor: "#D67D6A", cancelButtonColor: "#A69A94", customClass: { popup: "rounded-3xl", confirmButton: "rounded-xl font-bold", cancelButton: "rounded-xl font-bold" } });
@@ -316,6 +317,11 @@
         const params = new URLSearchParams(window.location.search);
         const targetGroupId = params.get("id");
 
+        try {
+          const cachedLobby = JSON.parse(getLS("WP_LobbyCache") || "null");
+          if (cachedLobby && Array.isArray(cachedLobby)) globalGroupData = cachedLobby;
+        } catch(e) {}
+
         if (!me.registered) {
           showView("lobbyView");
           openProfileModal(true);
@@ -325,6 +331,7 @@
           fetchLobbyData(false);
         } else {
           switchTab("calendar");
+          fetchLobbyData(false);
         }
       } catch (err) {
         document.getElementById("bootMsg").innerText = "LIFF 初始化失敗：" + err.message;
@@ -361,7 +368,7 @@
     function forceRefresh() {
       showToast("資料同步中...", "info");
       if (!document.getElementById("detailView").classList.contains("hide") && currentDetailData?.group) {
-        loadGroupDetail(currentDetailData.group.groupId);
+        loadGroupDetail(currentDetailData.group.groupId, null, true);
         fetchLobbyData(false);
       } else {
         fetchLobbyData(true);
@@ -508,6 +515,7 @@
         const r = await callAPI("getLobbyData");
         if (r.success) {
           globalGroupData = r.groups || [];
+          try { setLS("WP_LobbyCache", JSON.stringify(globalGroupData)); } catch(e) {}
           if (r.announcement) announcementText = r.announcement;
           const hiddenList = JSON.parse(getLS("KT_HiddenOrders") || "[]");
           const needsAction = globalGroupData.some(g => g.isMember && g.myUnpaid > 0 && !hiddenList.includes(g.groupId));
@@ -761,21 +769,53 @@
       });
     }
 
-    function processAIUpload(event) {
-      const file = event.target.files[0]; if (!file) return;
-      document.getElementById("aiStatus").classList.remove("hide");
-      compressImage(file, 900, async (b64) => {
-        const res = await callAPI("recognizeMenuAI", { base64Data: b64.split(",")[1] });
-        document.getElementById("aiStatus").classList.add("hide");
+    async function processAIUpload(event) {
+      const files = Array.from(event.target.files || []);
+      event.target.value = ""; // 允許再次選同一批或分次補傳
+      if (files.length === 0) return;
+
+      const statusEl = document.getElementById("aiStatus");
+      statusEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> AI 正在辨識 ${files.length} 張菜單...`;
+      statusEl.classList.remove("hide");
+
+      try {
+        const compressAsync = (file) => new Promise((resolve) => {
+          compressImage(file, 900, (b64) => resolve(b64.split(",")[1]));
+        });
+        const images = await Promise.all(files.map(compressAsync));
+        const res = await callAPI("recognizeMenuAI", { images });
+        statusEl.classList.add("hide");
+
         if (res.success && res.data) {
-          if (res.data.groupName) document.getElementById("c_groupName").value = res.data.groupName;
-          document.getElementById("menuItemList").innerHTML = "";
-          (res.data.items || []).forEach(i => addMenuItemRow(i.name, i.price));
-          showToast("AI 菜單辨識完成！");
+          const newItems = res.data.items || [];
+          const hasExisting = Array.from(document.querySelectorAll("#menuItemList .item-name")).some(el => el.value.trim() !== "");
+
+          let shouldAppend = false;
+          if (hasExisting) {
+            const pick = await AppSwal.fire({
+              title: `辨識出 ${newItems.length} 個品項`,
+              text: "目前已輸入部分商品，要怎麼加入？",
+              icon: "question",
+              showCancelButton: true,
+              confirmButtonText: "➕ 追加到現有清單",
+              cancelButtonText: "覆蓋全部重來"
+            });
+            shouldAppend = pick.isConfirmed;
+          }
+
+          if (res.data.groupName && !document.getElementById("c_groupName").value.trim()) {
+            document.getElementById("c_groupName").value = res.data.groupName;
+          }
+          if (!shouldAppend) document.getElementById("menuItemList").innerHTML = "";
+          newItems.forEach(i => addMenuItemRow(i.name, i.price));
+          showToast(`已成功辨識 ${files.length} 張（共 ${newItems.length} 項）！`);
         } else {
           showToast(res.message || "AI 辨識失敗", "error");
         }
-      });
+      } catch (err) {
+        statusEl.classList.add("hide");
+        showToast("辨識連線失敗：" + err.message, "error");
+      }
     }
 
     async function submitNewGroup() {
@@ -839,18 +879,33 @@
     }
 
     // ==================== 團購明細、下單與 C2C 付款 ====================
-    async function loadGroupDetail(groupId, forceHostView = null) {
+    async function loadGroupDetail(groupId, forceHostView = null, skipCache = false) {
       showView("detailView");
-      document.getElementById("detailContent").innerHTML = SKELETON_HTML;
-      const res = await callAPI("getGroupDetail", { groupId });
-      if (!res.success) {
-        document.getElementById("detailContent").innerHTML = EMPTY_HTML(res.message || "找不到資料");
-        return;
+      const cached = !skipCache ? detailCache[groupId] : null;
+      if (cached) {
+        // ⚡ 先秒開快取畫面，背景靜默同步最新資料
+        currentDetailData = cached;
+        const showHostCached = forceHostView !== null ? forceHostView : (cached.group.isHost && currentTab === "hosted");
+        if (showHostCached) renderHostDashboard(cached);
+        else renderMemberOrderForm(cached);
+      } else {
+        document.getElementById("detailContent").innerHTML = SKELETON_HTML;
       }
-      currentDetailData = res;
-      const showHost = forceHostView !== null ? forceHostView : (res.group.isHost && currentTab === "hosted");
-      if (showHost) renderHostDashboard(res);
-      else renderMemberOrderForm(res);
+
+      try {
+        const res = await callAPI("getGroupDetail", { groupId });
+        if (!res.success) {
+          if (!cached) document.getElementById("detailContent").innerHTML = EMPTY_HTML(res.message || "找不到資料");
+          return;
+        }
+        detailCache[groupId] = res;
+        currentDetailData = res;
+        const showHost = forceHostView !== null ? forceHostView : (res.group.isHost && currentTab === "hosted");
+        if (showHost) renderHostDashboard(res);
+        else renderMemberOrderForm(res);
+      } catch (err) {
+        if (!cached) document.getElementById("detailContent").innerHTML = EMPTY_HTML("載入失敗：" + esc(err.message));
+      }
     }
 
     function parseOrderItems(str) {
@@ -1043,15 +1098,15 @@
 
       document.getElementById("detailContent").innerHTML = `<div class="flex justify-center py-20"><div class="loader"></div></div>`;
       const res = await callAPI("submitOrder", { groupId, items: arr.join("\n"), total: Math.round(total), note, updateOrderId: updateOrderId || null });
-      if (res.success) { showToast("下單成功！"); loadGroupDetail(groupId, false); fetchLobbyData(false); }
-      else { showToast(res.message || "下單失敗", "error"); loadGroupDetail(groupId, false); }
+      if (res.success) { showToast("下單成功！"); loadGroupDetail(groupId, false, true); fetchLobbyData(false); }
+      else { showToast(res.message || "下單失敗", "error"); loadGroupDetail(groupId, false, true); }
     }
 
     async function cancelOrder(orderId) {
       const r = await AppSwal.fire({ title: "確定撤銷這筆訂單嗎？", icon: "warning", showCancelButton: true, confirmButtonText: "撤銷", cancelButtonText: "取消" });
       if (!r.isConfirmed) return;
       const res = await callAPI("cancelOrder", { orderId });
-      if (res.success) { showToast("已撤銷訂單", "info"); loadGroupDetail(currentDetailData.group.groupId, false); fetchLobbyData(false); }
+      if (res.success) { showToast("已撤銷訂單", "info"); loadGroupDetail(currentDetailData.group.groupId, false, true); fetchLobbyData(false); }
       else showToast(res.message, "error");
     }
 
@@ -1082,7 +1137,7 @@
       if (res.success) {
         document.getElementById("payModal").classList.add("hide");
         showToast("已回報付款，待團主核帳！");
-        loadGroupDetail(payModalGroupId, false);
+        loadGroupDetail(payModalGroupId, false, true);
         fetchLobbyData(false);
       } else {
         showToast(res.message || "回報失敗", "error");
@@ -1096,26 +1151,26 @@
       const { value: toDoor } = await AppSwal.fire({ title: "要分給哪一戶？", input: "text", inputPlaceholder: "輸入對方戶號 (例：D25)", showCancelButton: true });
       if (!toDoor) return;
       const res = await callAPI("processTransfer", { groupId: currentDetailData.group.groupId, itemName, price, transferQty: parseFloat(qty), toDoor });
-      if (res.success) { showToast("分單成功！"); loadGroupDetail(currentDetailData.group.groupId, false); }
+      if (res.success) { showToast("分單成功！"); loadGroupDetail(currentDetailData.group.groupId, false, true); }
     }
 
     async function deleteSubOrder(orderId) {
       const r = await AppSwal.fire({ title: "確定刪除這筆分單？", icon: "warning", showCancelButton: true });
       if (!r.isConfirmed) return;
       const res = await callAPI("deleteSubOrder", { orderId });
-      if (res.success) { showToast("分單已刪除", "info"); loadGroupDetail(currentDetailData.group.groupId, false); }
+      if (res.success) { showToast("分單已刪除", "info"); loadGroupDetail(currentDetailData.group.groupId, false, true); }
     }
 
     async function editSubOrderAmount(orderId, currentAmt) {
       const { value: v } = await AppSwal.fire({ title: "修改分單金額", input: "number", inputValue: currentAmt, showCancelButton: true });
       if (v === undefined || v === "") return;
       const res = await callAPI("adjustSubOrderAmount", { orderId, newTotal: parseFloat(v) });
-      if (res.success) { showToast("金額已更新"); loadGroupDetail(currentDetailData.group.groupId, false); }
+      if (res.success) { showToast("金額已更新"); loadGroupDetail(currentDetailData.group.groupId, false, true); }
     }
 
     async function toggleSubOrderPaid(orderId) {
       const res = await callAPI("toggleSubOrderPaid", { orderId });
-      if (res.success) { showToast("收付款狀態已更新"); loadGroupDetail(currentDetailData.group.groupId, false); }
+      if (res.success) { showToast("收付款狀態已更新"); loadGroupDetail(currentDetailData.group.groupId, false, true); }
     }
 
     // ==================== 團主對帳理貨後台 ====================
@@ -1206,28 +1261,28 @@
 
     async function toggleHostStatus(orderId, nextStatus, type) {
       const res = await callAPI("toggleOrderStatus", { groupId: currentDetailData.group.groupId, orderId, nextStatus, type });
-      if (res.success) { loadGroupDetail(currentDetailData.group.groupId, true); fetchLobbyData(false); }
+      if (res.success) { loadGroupDetail(currentDetailData.group.groupId, true, true); fetchLobbyData(false); }
     }
 
     async function editOrderAmount(orderId, currentAmt) {
       const { value: v } = await AppSwal.fire({ title: "修改訂單金額 (不含運費)", input: "number", inputValue: currentAmt, showCancelButton: true });
       if (v === undefined || v === "") return;
       const res = await callAPI("adjustOrderAmount", { groupId: currentDetailData.group.groupId, orderId, newTotal: parseFloat(v) });
-      if (res.success) { showToast("金額已更新"); loadGroupDetail(currentDetailData.group.groupId, true); }
+      if (res.success) { showToast("金額已更新"); loadGroupDetail(currentDetailData.group.groupId, true, true); }
     }
 
     async function batchPickUp() {
       const r = await AppSwal.fire({ title: "確定全數標記為已給貨？", icon: "question", showCancelButton: true });
       if (!r.isConfirmed) return;
       const res = await callAPI("batchPickUp", { groupId: currentDetailData.group.groupId });
-      if (res.success) { showToast(`已完成 ${res.count} 筆給貨`); loadGroupDetail(currentDetailData.group.groupId, true); }
+      if (res.success) { showToast(`已完成 ${res.count} 筆給貨`); loadGroupDetail(currentDetailData.group.groupId, true, true); }
     }
 
     async function closeGroup(groupId) {
       const r = await AppSwal.fire({ title: "確定強制結單？", icon: "warning", showCancelButton: true });
       if (!r.isConfirmed) return;
       const res = await callAPI("closeGroup", { groupId });
-      if (res.success) { showToast("已結單"); loadGroupDetail(groupId, true); fetchLobbyData(false); }
+      if (res.success) { showToast("已結單"); loadGroupDetail(groupId, true, true); fetchLobbyData(false); }
     }
 
     async function deleteGroupPrompt(groupId) {
@@ -1306,7 +1361,7 @@
       if (res.success) {
         document.getElementById("editSettingsModal").classList.add("hide");
         showToast("設定已更新");
-        loadGroupDetail(currentDetailData.group.groupId, true);
+        loadGroupDetail(currentDetailData.group.groupId, true, true);
       }
     }
 
