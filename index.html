@@ -110,10 +110,6 @@
             <label class="block text-[10px] font-bold text-[#8C7F77] mb-1">我的 LINE ID 或加好友連結 (讓團員一鍵跳轉聊天室轉帳)</label>
             <input type="text" id="p_lineUrl" placeholder="例：abc1234 或 https://line.me/ti/p/..." class="w-full bg-white border border-[#EFEBE6] rounded-xl p-2.5 text-xs outline-none focus:border-[#06C755]">
           </div>
-          <div>
-            <label class="block text-[10px] font-bold text-[#8C7F77] mb-1">預設領貨地點</label>
-            <input type="text" id="p_pickup" placeholder="例：E16 門口自取 / 管理室寄放" class="w-full bg-white border border-[#EFEBE6] rounded-xl p-2.5 text-xs outline-none focus:border-[#D67D6A]">
-          </div>
         </div>
         <button id="btnSaveProfile" onclick="saveProfile()" class="w-full bg-[#D67D6A] text-white font-bold py-3.5 rounded-xl shadow-md active:scale-95 tracking-widest">儲存設定</button>
       </div>
@@ -184,7 +180,7 @@
             </div>
             <div>
               <div class="flex justify-between items-center mb-1"><label class="text-[11px] font-bold text-gray-500">🚚 預計到貨</label><label class="text-[11px] text-gray-500 font-bold"><input type="checkbox" id="c_arrival_tbd" checked class="accent-[#D67D6A] mr-1" onchange="document.getElementById('c_arrival_date').disabled=this.checked; if(this.checked)document.getElementById('c_arrival_date').value='';"> 未定</label></div>
-              <input type="date" id="c_arrival_date" disabled class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-lg p-2 text-xs disabled:opacity-40">
+              <div class="relative flex items-center"><input type="date" id="c_arrival_date" disabled class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-lg p-2 pr-9 text-xs disabled:opacity-40"><button type="button" onclick="openDatePicker('c_arrival_date')" class="absolute right-2.5 text-[#D67D6A] text-sm"><i class="fa-regular fa-calendar"></i></button></div>
             </div>
             <div>
               <label class="text-[11px] font-bold text-gray-500 mb-1 block">運費規則</label>
@@ -197,7 +193,6 @@
             </div>
             <input type="text" id="c_payInfo" placeholder="收款方式 (自動帶入預設)" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-lg p-2 text-xs">
             <input type="text" id="c_payAccount" placeholder="收款帳號 (代碼387 / 銀行帳號)" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-lg p-2 text-xs">
-            <input type="text" id="c_pickup" placeholder="領貨地點" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-lg p-2 text-xs">
             <input type="text" id="c_coHosts" placeholder="副團主戶號 (選填，例：D25, A08)" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-lg p-2 text-xs">
           </div>
         </div>
@@ -214,9 +209,9 @@
         <h3 class="text-base font-bold mb-4 text-[#5C4B43]"><i class="fa-solid fa-pen-to-square text-[#D67D6A] mr-2"></i>修改開團設定</h3>
         <div class="space-y-3">
           <div><label class="block text-[10px] font-bold text-[#A69A94] mb-1">截單時間</label><div class="flex space-x-2"><input type="date" id="e_deadline_date" class="w-3/5 bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 text-sm"><input type="time" id="e_deadline_time" class="w-2/5 bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 text-sm"></div></div>
-          <div><label class="block text-[10px] font-bold text-[#A69A94] mb-1">預計到貨</label><div class="flex space-x-2"><input type="date" id="e_arrival_date" class="w-3/5 bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 text-sm disabled:opacity-40"><label class="w-2/5 bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 flex items-center justify-center text-xs text-[#8C7F77] font-bold"><input type="checkbox" id="e_arrival_tbd" class="accent-[#D67D6A] mr-1" onchange="document.getElementById('e_arrival_date').disabled=this.checked; if(this.checked)document.getElementById('e_arrival_date').value='';"> 未定</label></div></div>
+          <div><label class="block text-[10px] font-bold text-[#A69A94] mb-1">預計到貨</label><div class="flex space-x-2"><div class="relative w-3/5 flex items-center"><input type="date" id="e_arrival_date" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 pr-9 text-sm disabled:opacity-40"><button type="button" onclick="openDatePicker('e_arrival_date')" class="absolute right-2.5 text-[#D67D6A] text-sm"><i class="fa-regular fa-calendar"></i></button></div><label class="w-2/5 bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 flex items-center justify-center text-xs text-[#8C7F77] font-bold"><input type="checkbox" id="e_arrival_tbd" class="accent-[#D67D6A] mr-1" onchange="document.getElementById('e_arrival_date').disabled=this.checked; if(this.checked)document.getElementById('e_arrival_date').value='';"> 未定</label></div></div>
           <div><label class="block text-[10px] font-bold text-[#A69A94] mb-1">運費規則</label><select id="e_shipping_type" onchange="document.getElementById('e_shipping_fee').className=this.value==='免運'?'hide':'w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 mt-2 text-sm'" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 text-sm"><option value="免運">免運</option><option value="按人分攤">按人分攤</option><option value="按件分攤">按件分攤</option></select><input type="number" id="e_shipping_fee" placeholder="總運費金額" class="hide"></div>
-          <div><label class="block text-[10px] font-bold text-[#A69A94] mb-1">收款方式 / 帳號 / 領貨點 / 副團主</label><input type="text" id="e_payInfo" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 text-xs mb-2"><input type="text" id="e_payAccount" placeholder="收款帳號" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 text-xs mb-2"><input type="text" id="e_pickup" placeholder="領貨地點" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 text-xs mb-2"><input type="text" id="e_coHosts" placeholder="副團主戶號 (逗號分隔，例：D25, A08)" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 text-xs"></div>
+          <div><label class="block text-[10px] font-bold text-[#A69A94] mb-1">收款方式 / 帳號 / 副團主</label><input type="text" id="e_payInfo" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 text-xs mb-2"><input type="text" id="e_payAccount" placeholder="收款帳號" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 text-xs mb-2"><input type="text" id="e_coHosts" placeholder="副團主戶號 (逗號分隔，例：D25, A08)" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 text-xs"></div>
         </div>
         <div class="border border-[#EFEBE6] p-3.5 rounded-xl bg-[#FDFBF8] mt-4">
           <div class="flex justify-between items-center mb-2"><h4 class="font-bold text-xs text-[#5C4B43]">🛒 修改商品內容</h4><button type="button" onclick="addEditMenuItemRow()" class="text-[10px] bg-white border border-[#EFEBE6] text-[#8C7F77] px-2 py-1 rounded-md font-bold">➕ 新增</button></div>
@@ -240,10 +235,11 @@
   </nav>
 
   <script>
-     // ==================== ⚠️ 上線前只需修改這 2 行 ====================
+ // ==================== ⚠️ 上線前只需修改這 2 行 ====================
     const LIFF_ID = "2013493495-rTPyW9AS"; // 例：2001234567-AbCdEfGh
     const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwhp_ONZ-g-o_gWk332w1v0iM49dqxjEzPg39fIGbYucO0iYFQXbFkkSN0U4cPTSt9q/exec"; // 例：https://script.google.com/macros/s/xxxx/exec
     // ===================================================================
+
 
     let idToken = "";
     let userProfile = {};
@@ -260,6 +256,19 @@
     function getLS(k) { return localStorage.getItem(k) || ""; }
     function setLS(k, v) { localStorage.setItem(k, v); }
     function togglePanel(id, iconEl) { const el = document.getElementById(id); if (el) el.classList.toggle("hide"); if (iconEl) iconEl.classList.toggle("rotate-180"); }
+    function openDatePicker(id) {
+      const el = document.getElementById(id);
+      if (!el || el.disabled) {
+        if (id.includes("arrival")) {
+          const tbd = document.getElementById(id.startsWith("c_") ? "c_arrival_tbd" : "e_arrival_tbd");
+          if (tbd && tbd.checked) { tbd.checked = false; el.disabled = false; }
+        }
+      }
+      if (!el) return;
+      if (typeof el.showPicker === "function") { try { el.showPicker(); return; } catch(e) {} }
+      el.focus();
+    }
+    let lobbyFilter = "all";
     function openImageLightbox(src) { document.getElementById("lightboxImg").src = src; document.getElementById("imageLightbox").classList.remove("hide"); }
     function openTextModal(text, title) { document.getElementById("textViewerTitle").innerText = title; document.getElementById("textViewerContent").value = text; document.getElementById("textViewerModal").classList.remove("hide"); }
     function copyFromTextViewer() { navigator.clipboard.writeText(document.getElementById("textViewerContent").value); showToast("內容已複製"); document.getElementById("textViewerModal").classList.add("hide"); }
@@ -391,7 +400,6 @@
       document.getElementById("p_nickname").value = userProfile.nickname || userProfile.displayName || "";
       document.getElementById("p_payMethod").value = userProfile.paymentMethod || "LINE Pay Money 好友轉帳";
       document.getElementById("p_payAccount").value = userProfile.paymentAccount || "";
-      document.getElementById("p_pickup").value = userProfile.pickupLocation || "";
       document.getElementById("p_lineUrl").value = userProfile.hostLineUrl || "";
       currentPayQrBase64 = userProfile.paymentQrUrl || "";
       if (currentPayQrBase64) {
@@ -446,7 +454,7 @@
         paymentMethod: document.getElementById("p_payMethod").value,
         paymentAccount: document.getElementById("p_payAccount").value.trim(),
         paymentQrUrl: currentPayQrBase64,
-        pickupLocation: document.getElementById("p_pickup").value.trim(),
+        pickupLocation: "",
         hostLineUrl: document.getElementById("p_lineUrl").value.trim()
       });
       btn.disabled = false; btn.innerText = "儲存設定";
@@ -627,7 +635,38 @@
         <div class="flex-1"><h3 class="text-xs font-bold text-[#5C4B43] mb-1">小公告 ${adminEditBtn}</h3><p class="text-[11px] text-[#8C7F77] leading-relaxed">${esc(announcementText)}</p></div>
       </div>`;
 
-      document.getElementById("lobbyList").innerHTML = noticeHtml + `
+      const nowMs = Date.now();
+      const soonMs = nowMs + 24 * 3600 * 1000;
+      const pills = [
+        { k: "all", label: "全部" },
+        { k: "closing", label: "快截單" },
+        { k: "joined", label: "已跟團" },
+        { k: "arriving", label: "即將到貨" }
+      ];
+      const filterPillsHtml = `<div class="flex gap-2 overflow-x-auto pb-2 mb-3 no-scrollbar">${pills.map(p => `<button onclick="lobbyFilter='${p.k}'; renderCalendar();" class="shrink-0 text-[11px] font-bold px-3.5 py-1.5 rounded-full border transition ${lobbyFilter === p.k ? 'bg-[#D67D6A] text-white border-[#D67D6A] shadow-sm' : 'bg-white text-[#8C7F77] border-[#EFEBE6]'}">${p.label}</button>`).join("")}</div>`;
+      let filteredCardsHtml = "";
+      if (lobbyFilter !== "all") {
+        const list = globalGroupData.filter(g => {
+          if (g.status === "已刪除") return false;
+          if (lobbyFilter === "joined") return g.isMember;
+          if (lobbyFilter === "closing") {
+            if (g.status !== "開團中" || !g.deadline) return false;
+            const dMs = new Date(g.deadline.replace(/-/g, "/")).getTime();
+            return dMs >= nowMs && dMs <= soonMs;
+          }
+          if (lobbyFilter === "arriving") {
+            if (!g.arrivalDate || g.arrivalDate === "未定") return false;
+            const aMs = new Date(g.arrivalDate.split(" ")[0].replace(/-/g, "/")).getTime();
+            return aMs >= (today.getTime() - 86400000) && aMs <= (today.getTime() + 3 * 86400000);
+          }
+          return true;
+        });
+        filteredCardsHtml = list.length === 0
+          ? `<div class="bg-white border border-dashed border-[#EFEBE6] rounded-2xl p-6 text-center text-xs text-[#A69A94] font-bold mb-4">目前沒有符合「${pills.find(x=>x.k===lobbyFilter).label}」的團購</div>`
+          : `<div class="space-y-2.5 mb-5">${list.map(g => `<div onclick="loadGroupDetail('${g.groupId}')" class="glass-card p-3.5 cursor-pointer active:scale-95 transition flex justify-between items-center"><div class="min-w-0 pr-2"><div class="font-bold text-sm text-[#5C4B43] truncate">${esc(g.groupName)}</div><div class="text-[10px] text-[#A69A94] font-bold mt-1">截單：${esc((g.deadline||"").slice(5,16))} ｜ 到貨：${esc(g.arrivalDate||"未定")}</div></div><span class="shrink-0 text-[10px] font-bold px-2.5 py-1 rounded-full ${g.status==='開團中'?'bg-[#FDF3F3] text-[#D67D6A]':'bg-gray-100 text-gray-500'}">${esc(g.status)}</span></div>`).join("")}</div>`;
+      }
+
+      document.getElementById("lobbyList").innerHTML = noticeHtml + filterPillsHtml + filteredCardsHtml + `
         <div class="bg-white rounded-3xl p-5 shadow-sm border border-[#EFEBE6] mb-6">
           <div class="flex justify-between items-center mb-5">
             <button onclick="currentCalDate.setMonth(currentCalDate.getMonth()-1); renderCalendar();" class="w-9 h-9 rounded-full bg-[#FDFBF8] border border-[#EFEBE6] text-[#8C7F77]"><i class="fa-solid fa-chevron-left"></i></button>
@@ -699,7 +738,21 @@
         </div>${hideBtn}</div>`;
       };
 
-      document.getElementById("lobbyList").innerHTML = `<div class="border-l-[3px] border-[#D67D6A] pl-3 mb-4"><h3 class="font-bold text-[#5C4B43]">我的跟團紀錄</h3></div>` +
+      const oweByHost = {};
+      let grandOwe = 0;
+      active.forEach(g => {
+        if (g.myUnpaid > 0) {
+          const hk = `[${g.hostDoor}] ${g.hostName}`;
+          oweByHost[hk] = (oweByHost[hk] || 0) + g.myUnpaid;
+          grandOwe += g.myUnpaid;
+        }
+      });
+      const oweKeys = Object.keys(oweByHost);
+      const oweSummaryHtml = oweKeys.length > 0
+        ? `<div class="bg-[#FDF3F3] border border-[#F7CAC9] rounded-2xl p-4 mb-4"><div class="flex justify-between items-center mb-2"><span class="text-xs font-black text-[#D67D6A]"><i class="fa-solid fa-wallet mr-1"></i>待付款總計（依團主分組）</span><span class="text-base font-black text-[#D67D6A]">$${grandOwe}</span></div><div class="space-y-1">${oweKeys.map(k => `<div class="flex justify-between text-xs font-bold text-[#5C4B43]"><span>欠 ${esc(k)}</span><span>$${oweByHost[k]}</span></div>`).join("")}</div></div>`
+        : "";
+
+      document.getElementById("lobbyList").innerHTML = `<div class="border-l-[3px] border-[#D67D6A] pl-3 mb-4"><h3 class="font-bold text-[#5C4B43]">我的跟團紀錄</h3></div>` + oweSummaryHtml +
         (active.map(g => buildCard(g, false)).join("") || (history.length === 0 ? EMPTY_HTML("趕快去大廳跟團吧！") : "")) +
         (history.length > 0 ? `<div class="bg-white border rounded-2xl mt-5 overflow-hidden"><div class="p-4 font-bold text-xs text-[#A69A94] bg-[#FDFBF8] flex justify-between cursor-pointer" onclick="togglePanel('historyPanel', this.querySelector('i'))"><span>📂 歷史紀錄 (${history.length} 筆)</span><i class="fa-solid fa-chevron-down transition-transform"></i></div><div id="historyPanel" class="hide p-4 border-t bg-gray-50/50">${history.map(g => buildCard(g, true)).join("")}</div></div>` : "");
     }
@@ -742,7 +795,6 @@
       document.getElementById("c_auto_close").checked = c?.autoClose || false;
       document.getElementById("c_payInfo").value = c?.paymentInfo || userProfile.paymentMethod || "LINE Pay Money 好友轉帳";
       document.getElementById("c_payAccount").value = c?.paymentAccount || userProfile.paymentAccount || "";
-      document.getElementById("c_pickup").value = c?.pickupLocation || userProfile.pickupLocation || "";
       document.getElementById("c_coHosts").value = c?.coHostDoors || "";
       currentCoverBase64 = c?.imageUrl || "";
       if (currentCoverBase64) {
@@ -767,7 +819,7 @@
     function addMenuItemRow(n = "", p = "", stock = "", variants = "") {
       const row = document.createElement("div");
       row.className = "bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 space-y-1.5";
-      row.innerHTML = `<div class="flex space-x-1.5 items-center"><input type="text" placeholder="品名" value="${esc(n)}" class="item-name flex-1 bg-white border border-[#EFEBE6] rounded-lg p-2 text-xs outline-none"><input type="number" placeholder="$" value="${p}" class="item-price w-16 bg-white border border-[#EFEBE6] rounded-lg p-2 text-xs text-center outline-none"><input type="number" placeholder="限量" value="${stock || ""}" class="item-stock w-14 bg-white border border-[#EFEBE6] rounded-lg p-2 text-xs text-center outline-none"><button type="button" onclick="this.parentElement.parentElement.remove()" class="text-red-300 px-1.5"><i class="fa-solid fa-xmark"></i></button></div><input type="text" placeholder="規格 (選填，逗號分隔，例：原味, 辣味)" value="${esc(variants)}" class="item-variants w-full bg-white border border-[#EFEBE6] rounded-lg px-2 py-1.5 text-[11px] outline-none">`;
+      row.innerHTML = `<div class="flex gap-1.5 items-center w-full"><input type="text" placeholder="品名" value="${esc(n)}" class="item-name flex-1 min-w-0 bg-white border border-[#EFEBE6] rounded-lg p-2 text-xs outline-none"><input type="number" placeholder="$" value="${p}" class="item-price w-14 shrink-0 bg-white border border-[#EFEBE6] rounded-lg p-2 text-xs text-center outline-none"><input type="number" placeholder="限量" value="${stock || ""}" class="item-stock w-14 shrink-0 bg-white border border-[#EFEBE6] rounded-lg p-2 text-xs text-center outline-none"><button type="button" onclick="this.parentElement.parentElement.remove()" class="text-red-300 px-1 shrink-0"><i class="fa-solid fa-xmark"></i></button></div><input type="text" placeholder="規格 (選填，逗號分隔，例：原味, 辣味)" value="${esc(variants)}" class="item-variants w-full bg-white border border-[#EFEBE6] rounded-lg px-2 py-1.5 text-[11px] outline-none">`;
       document.getElementById("menuItemList").appendChild(row);
     }
 
@@ -859,7 +911,7 @@
         paymentInfo: document.getElementById("c_payInfo").value.trim(),
         paymentAccount: document.getElementById("c_payAccount").value.trim(),
         paymentQrUrl: userProfile.paymentQrUrl || "",
-        pickupLocation: document.getElementById("c_pickup").value.trim(),
+        pickupLocation: "",
         coHostDoors: document.getElementById("c_coHosts").value.trim().toUpperCase(),
         shippingInfo: shipInfo,
         autoClose: document.getElementById("c_auto_close").checked,
@@ -1097,9 +1149,15 @@
           const rank = rankArr.indexOf(labelName);
           const rankTag = rank === 0 ? `<span class="text-[9px] bg-red-50 text-red-500 px-1.5 py-0.5 rounded ml-1">🔥 NO.1</span>` : (rank === 1 ? `<span class="text-[9px] bg-orange-50 text-orange-500 px-1.5 py-0.5 rounded ml-1">🥈</span>` : "");
           const dis = (soldOut && myVal === 0) ? "disabled" : "";
-          return `<div class="flex justify-between items-center p-3.5 bg-white border border-[#EFEBE6] rounded-2xl mb-2.5 ${soldOut && myVal===0 ? 'opacity-60' : ''}">
-            <div class="pr-3"><div class="font-bold text-sm text-[#5C4B43]">${esc(labelName)}${rankTag}${stockBadge}</div><div class="text-sm font-black text-[#D67D6A]">$${item.price}</div></div>
-            ${isClosed ? "" : `<div class="flex items-center space-x-1 bg-[#FDFBF8] rounded-xl p-1 border border-[#EFEBE6]"><button type="button" onclick="updQty('${rid}',-1)" class="w-8 h-8 rounded-lg bg-white border font-bold">-</button><input type="number" id="${rid}" data-name="${esc(labelName)}" data-price="${item.price}" value="${myVal}" min="0" step="any" class="cart-input w-10 text-center font-bold bg-transparent outline-none" onchange="calcTotal()" ${dis}><button type="button" onclick="updQty('${rid}',1)" class="w-8 h-8 rounded-lg bg-[#D67D6A] text-white font-bold" ${dis}>+</button></div>`}
+          return `<div class="p-3.5 bg-white border border-[#EFEBE6] rounded-2xl mb-2.5 ${soldOut && myVal===0 ? 'opacity-60' : ''}">
+            <div class="flex justify-between items-center">
+              <div class="pr-3 min-w-0 flex-1">
+                <div class="font-bold text-sm text-[#5C4B43]">${esc(labelName)}${rankTag}${stockBadge}</div>
+                <div class="flex items-center gap-2 mt-0.5"><span class="text-sm font-black text-[#D67D6A]">$${item.price}</span>${isClosed ? "" : `<button type="button" onclick="document.getElementById('nwrap-${rid}').classList.toggle('hide'); const inp=document.getElementById('note-${rid}'); if(!document.getElementById('nwrap-${rid}').classList.contains('hide')) inp.focus();" class="text-[10px] text-[#A69A94] font-bold px-1.5 py-0.5 rounded bg-[#FDFBF8] border border-[#EFEBE6]">＋備註</button>`}</div>
+              </div>
+              ${isClosed ? "" : `<div class="flex items-center space-x-1 bg-[#FDFBF8] rounded-xl p-1 border border-[#EFEBE6] shrink-0"><button type="button" onclick="updQty('${rid}',-1)" class="w-8 h-8 rounded-lg bg-white border font-bold">-</button><input type="number" id="${rid}" data-name="${esc(labelName)}" data-price="${item.price}" value="${myVal}" min="0" step="any" class="cart-input w-10 text-center font-bold bg-transparent outline-none" onchange="calcTotal()" ${dis}><button type="button" onclick="updQty('${rid}',1)" class="w-8 h-8 rounded-lg bg-[#D67D6A] text-white font-bold" ${dis}>+</button></div>`}
+            </div>
+            ${isClosed ? "" : `<div id="nwrap-${rid}" class="hide mt-2"><input type="text" id="note-${rid}" data-for="${esc(labelName)}" placeholder="例：半糖去冰、不要辣、切塊" class="item-note-input w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-[#D67D6A]"></div>`}
           </div>`;
         }).join("");
       }).join("");
@@ -1115,14 +1173,14 @@
           <div class="bg-[#FDFBF8] border border-[#EFEBE6] p-3.5 rounded-2xl text-[11px] space-y-1.5 mb-4 text-[#8C7F77] font-bold">
             <div>👑 主揪：[${esc(d.group.hostDoor)}] ${esc(d.group.hostName)}</div>
             <div>⏰ 截止：${esc(d.group.deadline)}</div>
-            <div>🚚 運費：${esc(d.group.shippingInfo)} ${d.group.pickupLocation ? `｜ 📍 領貨：${esc(d.group.pickupLocation)}` : ""}</div>
+            <div>🚚 運費：${esc(d.group.shippingInfo)}</div>
             <div>💳 收款：${esc(d.group.paymentInfo)}</div>
           </div>
           ${progressHtml}${tickerHtml}${rankingHtml}${myOrdersHtml}${subHtml}
           <div class="bg-[#FDFBF8] border border-[#EFEBE6] rounded-2xl p-4 mb-4">
             <h3 class="font-bold text-sm text-[#5C4B43] mb-3">${targetOrder ? "✏️ 修改訂單內容" : "🛒 選購商品"}</h3>
             ${menuHtml}
-            ${!isClosed ? `<textarea id="m_note" placeholder="訂單備註 (選填)" class="w-full border border-[#EFEBE6] rounded-xl p-3 text-sm mt-2 bg-white outline-none" rows="2">${esc(targetOrder ? targetOrder.note : "")}</textarea>` : ""}
+            ${!isClosed ? `<div class="mt-2 bg-white border border-[#EFEBE6] rounded-xl overflow-hidden"><button type="button" onclick="togglePanel('orderNoteWrap', this.querySelector('i'))" class="w-full px-3 py-2 text-left text-[11px] font-bold text-[#8C7F77] flex justify-between items-center"><span>📝 新增整筆備註（選填，如半糖去冰）</span><i class="fa-solid fa-chevron-down transition-transform ${(targetOrder && targetOrder.note) ? 'rotate-180' : ''}"></i></button><div id="orderNoteWrap" class="${(targetOrder && targetOrder.note) ? '' : 'hide'} px-3 pb-3"><textarea id="m_note" placeholder="例：整體需求或給團主的話" class="w-full border border-[#EFEBE6] rounded-lg p-2.5 text-xs bg-[#FDFBF8] outline-none" rows="2">${esc(targetOrder ? targetOrder.note : "")}</textarea></div></div>` : ""}
           </div>
           <button onclick="switchTab(currentTab)" class="w-full text-[#A69A94] font-bold py-3.5 border border-[#EFEBE6] rounded-xl bg-[#FDFBF8]">返回大廳</button>
         </div>${bottomBar}`;
@@ -1138,12 +1196,19 @@
     }
 
     async function confirmOrder(groupId, updateOrderId) {
-      let arr = [], total = 0;
+      let arr = [], total = 0, itemNotes = [];
       document.querySelectorAll(".cart-input").forEach(inp => {
         const q = parseFloat(inp.value) || 0;
-        if (q > 0) { arr.push(`${inp.dataset.name} x ${q}`); total += q * parseFloat(inp.dataset.price); }
+        if (q > 0) {
+          arr.push(`${inp.dataset.name} x ${q}`);
+          total += q * parseFloat(inp.dataset.price);
+          const nEl = document.getElementById("note-" + inp.id);
+          const nTxt = nEl ? nEl.value.trim() : "";
+          if (nTxt) itemNotes.push(`【${inp.dataset.name}】${nTxt}`);
+        }
       });
-      const note = (document.getElementById("m_note") || {}).value || "";
+      const rawNote = ((document.getElementById("m_note") || {}).value || "").trim();
+      const note = [...itemNotes, rawNote].filter(Boolean).join("；");
       if (arr.length === 0) return showToast("請至少選擇一項商品", "error");
 
       const confirm = await AppSwal.fire({
@@ -1175,7 +1240,7 @@
       const g = currentDetailData.group;
       payModalGroupId = g.groupId;
       const buyerTag = [userProfile.doorNumber, userProfile.nickname].filter(Boolean).join(" ") || "團員";
-      currentPayMsg = `您好！我是 ${buyerTag}，跟了【${g.title}】，應付總額 $${amount}（含運費），準備用 LINE Pay 轉帳給您～`;
+      currentPayMsg = `您好！我是 ${buyerTag}，跟了【${g.groupName}】，應付總額 $${amount}（含運費），準備用 LINE Pay 轉帳給您～`;
       currentHostLineUrl = g.hostLineUrl || "";
       document.getElementById("payModalHost").innerText = `收款團主：[${g.hostDoor}] ${g.hostName}`;
       document.getElementById("payModalAmount").innerText = `$${amount}`;
@@ -1324,7 +1389,10 @@
 
       document.getElementById("detailContent").innerHTML = `
         <div class="glass-card p-5 mb-24">
-          <button onclick="renderMemberOrderForm(currentDetailData)" class="mb-3 w-full text-xs font-bold py-2 rounded-xl bg-[#FDFBF8] border border-[#EFEBE6] text-[#8C7F77]">🛒 切換成團員下單視角（幫自己加單）</button>
+          <div class="grid grid-cols-2 gap-2 mb-3">
+            <button onclick="renderMemberOrderForm(currentDetailData)" class="text-[11px] font-bold py-2 rounded-xl bg-[#FDFBF8] border border-[#EFEBE6] text-[#8C7F77]">🛒 幫自己加單</button>
+            <button onclick="openProxyOrderModal()" class="text-[11px] font-bold py-2 rounded-xl bg-[#FFF6F3] border border-[#F2C6B8] text-[#D67D6A]">✍️ 幫鄰居代單</button>
+          </div>
           <div class="flex justify-between items-start mb-3">
             <div><span class="text-[10px] bg-[#FDFBF8] border px-2 py-0.5 rounded font-bold text-[#8C7F77]">👑 團主後台</span><h2 class="text-lg font-black text-[#5C4B43] mt-1">${esc(d.group.groupName)}</h2></div>
             ${isC ? `<span class="text-[10px] bg-gray-200 text-gray-500 px-2.5 py-1 rounded font-bold">已結單</span>` : `<button onclick="closeGroup('${d.group.groupId}')" class="text-xs border border-[#D67D6A] text-[#D67D6A] px-3 py-1 rounded-full font-bold">🔒 結單</button>`}
@@ -1359,6 +1427,45 @@
         </div>`;
     }
 
+    async function openProxyOrderModal() {
+      const g = currentDetailData.group;
+      const items = g.items || [];
+      if (items.length === 0) return showToast("此團尚未設定商品", "error");
+      const itemsHtml = items.map((it, idx) => `<div class="flex items-center justify-between gap-2 text-left py-1.5 border-b border-[#EFEBE6] last:border-b-0"><div class="min-w-0 flex-1"><div class="text-xs font-bold text-[#5C4B43] truncate">${esc(it.name)}</div><div class="text-[10px] text-[#A69A94]">$${it.price}</div></div><input type="number" min="0" value="0" id="px_qty_${idx}" class="w-14 shrink-0 border border-[#EFEBE6] rounded-lg p-1.5 text-xs text-center font-bold bg-[#FDFBF8]"></div>`).join("");
+      const { value: form } = await AppSwal.fire({
+        title: "✍️ 幫鄰居代單",
+        html: `<div class="space-y-2.5 text-left"><div class="grid grid-cols-2 gap-2"><input id="px_door" placeholder="戶號 * (例：E16)" class="border border-[#EFEBE6] rounded-xl p-2.5 text-xs font-bold uppercase"><input id="px_name" placeholder="稱呼 (選填)" class="border border-[#EFEBE6] rounded-xl p-2.5 text-xs font-bold"></div><div class="bg-white border border-[#EFEBE6] rounded-xl p-2.5 max-h-48 overflow-y-auto">${itemsHtml}</div><input id="px_note" placeholder="備註 (選填)" class="w-full border border-[#EFEBE6] rounded-xl p-2.5 text-xs"></div>`,
+        showCancelButton: true,
+        confirmButtonText: "確認代單",
+        cancelButtonText: "取消",
+        preConfirm: () => {
+          const proxyDoor = document.getElementById("px_door").value.trim().toUpperCase();
+          if (!proxyDoor) { Swal.showValidationMessage("請輸入戶號"); return false; }
+          const proxyName = document.getElementById("px_name").value.trim();
+          const note = document.getElementById("px_note").value.trim();
+          let arr = [], total = 0;
+          items.forEach((it, idx) => {
+            const q = parseFloat(document.getElementById(`px_qty_${idx}`).value) || 0;
+            if (q > 0) {
+              arr.push(`${it.name} x${q}`);
+              total += (parseFloat(it.price) || 0) * q;
+            }
+          });
+          if (arr.length === 0) { Swal.showValidationMessage("請至少輸入一項商品數量"); return false; }
+          return { proxyDoor, proxyName, note, items: arr.join("\n"), total: Math.round(total) };
+        }
+      });
+      if (!form) return;
+      const res = await callAPI("submitProxyOrder", { groupId: g.groupId, ...form });
+      if (res.success) {
+        showToast(`已幫 ${form.proxyDoor} 代單！`);
+        loadGroupDetail(g.groupId, false, true);
+        fetchLobbyData(false);
+      } else {
+        showToast(res.message || "代單失敗", "error");
+      }
+    }
+
     async function toggleHostStatus(orderId, nextStatus, type) {
       // ⚡ 樂觀更新 UI，點擊後 0 秒變色，背景送出 GAS
       const target = currentDetailData.orders.find(o => o.orderId === orderId);
@@ -1389,7 +1496,7 @@
         if (!seen.has(key)) { seen.add(key); list.push(`📍 ${key}`); }
       });
       if (list.length === 0) return showToast("大家都已經取貨囉！🎉");
-      const text = `【📦 取貨提醒：${d.group.groupName}】\n還有以下鄰居尚未領取，請找時間來領貨喔！\n\n${list.join("\n")}${d.group.pickupLocation ? "\n\n📍 領貨地點：" + d.group.pickupLocation : ""}`;
+      const text = `【📦 取貨提醒：${d.group.groupName}】\n還有以下鄰居尚未領取，請找時間來領貨喔！\n\n${list.join("\n")}`;
       openTextModal(text, "📦 催領名單（僅未取貨）");
     }
 
@@ -1402,7 +1509,7 @@
         if (o.isPaid === "未付款") map[key] += o.total;
       });
       const lines = Object.keys(map).map(k => `📍 ${k} (${map[k] > 0 ? "待付 $" + map[k] : "已付"})`);
-      const text = `【🚚 到貨通知：${d.group.groupName}】\n東西到囉！請以下鄰居找時間來領取：\n\n${lines.join("\n")}${d.group.pickupLocation ? "\n\n📍 領貨地點：" + d.group.pickupLocation : ""}\n感謝大家！`;
+      const text = `【🚚 到貨通知：${d.group.groupName}】\n東西到囉！請以下鄰居找時間來領取：\n\n${lines.join("\n")}\n感謝大家！`;
       openTextModal(text, "🚚 到貨通知文案");
     }
 
@@ -1469,7 +1576,6 @@
       document.getElementById("e_shipping_fee").className = ship === "免運" ? "hide" : "w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 mt-2 text-sm";
       document.getElementById("e_payInfo").value = g.paymentInfo || "";
       document.getElementById("e_payAccount").value = g.paymentAccount || "";
-      document.getElementById("e_pickup").value = g.pickupLocation || "";
       document.getElementById("e_coHosts").value = g.coHostDoors || "";
       document.getElementById("e_menuItemList").innerHTML = "";
       (g.items || []).forEach(i => addEditMenuItemRow(i.name, i.price, i.stock || "", i.variants || ""));
@@ -1479,7 +1585,7 @@
     function addEditMenuItemRow(n = "", p = "", stock = "", variants = "") {
       const row = document.createElement("div");
       row.className = "bg-white border border-[#EFEBE6] rounded-xl p-2 space-y-1.5";
-      row.innerHTML = `<div class="flex space-x-1.5 items-center"><input type="text" placeholder="品名" value="${esc(n)}" class="edit-item-name flex-1 bg-[#FDFBF8] border rounded-lg p-1.5 text-xs"><input type="number" placeholder="$" value="${p}" class="edit-item-price w-14 bg-[#FDFBF8] border rounded-lg p-1.5 text-xs text-center"><input type="number" placeholder="限量" value="${stock || ""}" class="edit-item-stock w-12 bg-[#FDFBF8] border rounded-lg p-1.5 text-xs text-center"><button type="button" onclick="this.parentElement.parentElement.remove()" class="text-red-300 px-1"><i class="fa-solid fa-xmark"></i></button></div><input type="text" placeholder="規格 (選填，逗號分隔)" value="${esc(variants)}" class="edit-item-variants w-full bg-[#FDFBF8] border rounded-lg px-2 py-1 text-[10px]">`;
+      row.innerHTML = `<div class="flex gap-1.5 items-center w-full"><input type="text" placeholder="品名" value="${esc(n)}" class="edit-item-name flex-1 min-w-0 bg-[#FDFBF8] border rounded-lg p-1.5 text-xs outline-none"><input type="number" placeholder="$" value="${p}" class="edit-item-price w-14 shrink-0 bg-[#FDFBF8] border rounded-lg p-1.5 text-xs text-center outline-none"><input type="number" placeholder="限量" value="${stock || ""}" class="edit-item-stock w-14 shrink-0 bg-[#FDFBF8] border rounded-lg p-1.5 text-xs text-center outline-none"><button type="button" onclick="this.parentElement.parentElement.remove()" class="text-red-300 px-1 shrink-0"><i class="fa-solid fa-xmark"></i></button></div><input type="text" placeholder="規格 (選填，逗號分隔)" value="${esc(variants)}" class="edit-item-variants w-full bg-[#FDFBF8] border rounded-lg px-2 py-1 text-[10px] outline-none">`;
       document.getElementById("e_menuItemList").appendChild(row);
     }
 
@@ -1500,7 +1606,7 @@
         shippingInfo: st === "免運" ? "免運" : `${st} (總運費 $${document.getElementById("e_shipping_fee").value || 0})`,
         paymentInfo: document.getElementById("e_payInfo").value.trim(),
         paymentAccount: document.getElementById("e_payAccount").value.trim(),
-        pickupLocation: document.getElementById("e_pickup").value.trim(),
+        pickupLocation: "",
         coHostDoors: document.getElementById("e_coHosts").value.trim().toUpperCase(),
         items
       });
