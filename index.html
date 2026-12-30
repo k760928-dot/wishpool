@@ -11,21 +11,77 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'PingFang TC', 'Heiti TC', sans-serif; background: #FDFBF8; color: #5C4B43; -webkit-tap-highlight-color: transparent; }
-    .glass-card { background: #FFFFFF; border-radius: 20px; box-shadow: 0 4px 20px rgba(92, 75, 67, 0.05); border: 1px solid #EFEBE6; }
+    :root {
+      --bg-cream: #FBF7F2;
+      --card-surface: #FFFFFF;
+      --ink-main: #4A3B34;
+      --ink-muted: #8C7D74;
+      --accent: #D67D6A;
+      --accent-deep: #C46854;
+      --line-soft: rgba(214, 196, 182, 0.5);
+    }
+    body {
+      font-family: 'Noto Sans TC', 'PingFang TC', -apple-system, sans-serif;
+      background:
+        radial-gradient(900px 420px at 50% -80px, rgba(214, 125, 106, 0.11), transparent 70%),
+        var(--bg-cream);
+      color: var(--ink-main);
+      -webkit-tap-highlight-color: transparent;
+      font-feature-settings: "tnum" 1;
+    }
+    .font-serif { font-family: 'Playfair Display', Georgia, serif !important; }
+    .glass-card {
+      background: var(--card-surface);
+      border-radius: 24px;
+      box-shadow: 0 1px 2px rgba(74, 59, 52, 0.04), 0 10px 30px -10px rgba(74, 59, 52, 0.09);
+      border: 1px solid var(--line-soft);
+      transition: transform 0.18s ease, box-shadow 0.2s ease;
+    }
+    .app-header {
+      background: rgba(251, 247, 242, 0.86);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(214, 196, 182, 0.35);
+    }
+    .fab-btn {
+      background: linear-gradient(135deg, #E28B77 0%, #C46854 100%);
+      box-shadow: 0 10px 24px -6px rgba(196, 104, 84, 0.55), 0 2px 6px rgba(0, 0, 0, 0.08);
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+    .fab-btn:active { transform: scale(0.93); }
+    .nav-dock {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(214, 196, 182, 0.45);
+      box-shadow: 0 12px 36px -8px rgba(74, 59, 52, 0.16);
+    }
+    .nav-btn { transition: color 0.18s ease, transform 0.15s ease; }
+    .nav-btn:active { transform: scale(0.94); }
+    input:not([type="checkbox"]):focus, select:focus, textarea:focus {
+      border-color: var(--accent) !important;
+      box-shadow: 0 0 0 3px rgba(214, 125, 106, 0.14);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .hide { display: none !important; }
     .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
     .img-contain { object-fit: cover; background-color: #FDFBF8; }
     .loader { border: 3px solid #EFEBE6; border-top: 3px solid #D67D6A; border-radius: 50%; width: 28px; height: 28px; animation: spin 0.8s linear infinite; }
     @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-    .badge-dot { position: absolute; top: 6px; right: 28%; width: 10px; height: 10px; background-color: #EF4444; border-radius: 50%; border: 2px solid white; display: none; }
-    div:where(.swal2-container) { font-family: 'PingFang TC', 'Heiti TC', sans-serif; }
-    .ticker-wrapper { height: 32px; overflow: hidden; background: #FCFAEF; border: 1px solid #F4E8C1; border-radius: 12px; margin-bottom: 16px; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    main > div:not(.hide) { animation: fadeUp 0.12s ease-out; }
+    .badge-dot { position: absolute; top: 6px; right: 28%; width: 9px; height: 9px; background-color: #EF4444; border-radius: 50%; border: 2px solid white; display: none; }
+    div:where(.swal2-container) { font-family: 'Noto Sans TC', 'PingFang TC', sans-serif; }
+    .ticker-wrapper { height: 34px; overflow: hidden; background: linear-gradient(90deg, #FDF9F0, #FFFBF5); border: 1px solid #F1E3C6; border-radius: 14px; margin-bottom: 16px; }
     .ticker-move { animation: slide-up-3 9s infinite; display: flex; flex-direction: column; }
-    .ticker-item { height: 32px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; padding: 0 12px; font-size: 11px; color: #D67D6A; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .ticker-item b { color: #5C4B43; margin: 0 3px; }
-    @keyframes slide-up-3 { 0%, 25% { transform: translateY(0); } 33%, 58% { transform: translateY(-32px); } 66%, 91% { transform: translateY(-64px); } 100% { transform: translateY(-96px); } }
+    .ticker-item { height: 34px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; padding: 0 12px; font-size: 11px; color: #C46854; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ticker-item b { color: #4A3B34; margin: 0 3px; }
+    @keyframes slide-up-3 { 0%, 25% { transform: translateY(0); } 33%, 58% { transform: translateY(-34px); } 66%, 91% { transform: translateY(-68px); } 100% { transform: translateY(-102px); } }
   </style>
 </head>
 <body class="antialiased min-h-screen relative pb-28">
@@ -61,68 +117,51 @@
     </div>
   </div>
 
-  <!-- 個人資料與團主 C2C 收款設定彈窗 -->
-  <div id="profileModal" class="fixed inset-0 bg-black/50 z-[70] flex items-center justify-center hide px-4 backdrop-blur-sm" onclick="if(event.target===this && userProfile.doorNumber)this.classList.add('hide')">
+  <!-- 個人資料綁定彈窗 (極簡 3 欄必填) -->
+  <div id="profileModal" class="fixed inset-0 bg-black/50 z-[70] flex items-center justify-center hide px-4 backdrop-blur-sm" onclick="if(event.target===this && userProfile.doorNumber && userProfile.hostLineUrl)this.classList.add('hide')">
     <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
       <button id="btnCloseProfile" class="absolute top-4 right-4 w-8 h-8 bg-gray-50 rounded-full text-gray-400" onclick="document.getElementById('profileModal').classList.add('hide')"><i class="fa-solid fa-xmark"></i></button>
       <div class="flex items-center gap-3 mb-5 border-b border-[#EFEBE6] pb-4">
         <img id="p_avatar" src="https://cdn-icons-png.flaticon.com/512/3081/3081840.png" class="w-12 h-12 rounded-full border border-[#EFEBE6] object-cover">
         <div>
-          <h3 class="text-base font-black text-[#5C4B43] tracking-widest">個人與團主收款設定</h3>
-          <p class="text-[11px] text-[#A69A94] font-bold">綁定一次即可跟團也能隨時當團主！</p>
+          <h3 class="text-base font-black text-[#4A3B34] tracking-wider">綁定社區資料</h3>
+          <p class="text-[11px] text-[#A69A94] font-bold">填寫一次即可跟團也能當團主！</p>
         </div>
       </div>
       <div class="space-y-3.5">
         <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-[10px] font-bold text-[#A69A94] mb-1">戶號 *</label>
-            <input type="text" id="p_door" placeholder="例：E16" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-3 text-sm font-bold outline-none focus:border-[#D67D6A]">
+            <label class="block text-[10px] font-bold text-[#8C7F77] mb-1">戶號 <span class="text-[#D67D6A]">*</span></label>
+            <input type="text" id="p_door" placeholder="例：E16" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-3 text-sm font-bold outline-none uppercase">
           </div>
           <div>
-            <label class="block text-[10px] font-bold text-[#A69A94] mb-1">稱呼 *</label>
-            <input type="text" id="p_nickname" placeholder="例：湘" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-3 text-sm font-bold outline-none focus:border-[#D67D6A]">
+            <label class="block text-[10px] font-bold text-[#8C7F77] mb-1">稱呼 <span class="text-[#D67D6A]">*</span></label>
+            <input type="text" id="p_nickname" placeholder="例：湘" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-3 text-sm font-bold outline-none">
           </div>
         </div>
-        <div class="bg-[#FCFAEF] border border-[#F4E8C1] rounded-2xl p-3.5 space-y-3">
-          <div class="text-xs font-black text-[#5C4B43]"><i class="fa-solid fa-crown text-[#D67D6A] mr-1"></i> 當團主時的預設收款 / 取貨 (選填)</div>
-          <div>
-            <label class="block text-[10px] font-bold text-[#8C7F77] mb-1">收款方式</label>
-            <select id="p_payMethod" class="w-full bg-white border border-[#EFEBE6] rounded-xl p-2.5 text-xs font-bold outline-none">
-              <option value="LINE Pay Money 好友轉帳">LINE Pay Money 好友轉帳 (0手續費)</option>
-              <option value="LINE Pay Money + 銀行轉帳">LINE Pay Money + 銀行轉帳</option>
-              <option value="銀行轉帳 / TWQR">銀行轉帳 / TWQR</option>
-              <option value="領貨時付現">領貨時付現</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[10px] font-bold text-[#8C7F77] mb-1">收款帳號 (LINE Pay Money 代碼387 / 銀行代碼+帳號)</label>
-            <input type="text" id="p_payAccount" placeholder="例：(387) 1234567890 或 國泰(013) ..." class="w-full bg-white border border-[#EFEBE6] rounded-xl p-2.5 text-xs outline-none focus:border-[#D67D6A]">
-          </div>
-          <div>
-            <label class="block text-[10px] font-bold text-[#8C7F77] mb-1">個人收款 QR Code (LINE Pay Money / 網銀截圖)</label>
-            <div class="relative">
-              <input type="file" accept="image/*" onchange="processPayQrUpload(event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
-              <div class="bg-white border border-dashed border-[#D67D6A] text-xs font-bold py-2.5 rounded-xl text-center text-[#D67D6A]"><i class="fa-solid fa-qrcode mr-1"></i> <span id="p_qrText">點此上傳個人收款 QR Code</span></div>
-            </div>
-            <img id="p_qrPreview" class="hide mt-2 mx-auto w-36 h-36 object-contain rounded-xl border border-[#EFEBE6] bg-white p-1">
-          </div>
-          <div>
-            <label class="block text-[10px] font-bold text-[#8C7F77] mb-1">我的 LINE ID 或加好友連結 (讓團員一鍵跳轉聊天室轉帳)</label>
-            <input type="text" id="p_lineUrl" placeholder="例：abc1234 或 https://line.me/ti/p/..." class="w-full bg-white border border-[#EFEBE6] rounded-xl p-2.5 text-xs outline-none focus:border-[#06C755]">
-          </div>
+        <div>
+          <label class="block text-[10px] font-bold text-[#8C7F77] mb-1"><i class="fa-brands fa-line text-[#06C755] mr-1"></i>我的 LINE ID 或加好友連結 <span class="text-[#D67D6A]">*</span></label>
+          <input type="text" id="p_lineUrl" placeholder="例：abc1234 或 https://line.me/ti/p/..." class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-3 text-xs font-bold outline-none">
+          <p class="text-[10px] text-[#A69A94] mt-1">讓鄰居付款時能一鍵跳轉到你的 1 對 1 聊天室</p>
         </div>
-        <button id="btnSaveProfile" onclick="saveProfile()" class="w-full bg-[#D67D6A] text-white font-bold py-3.5 rounded-xl shadow-md active:scale-95 tracking-widest">儲存設定</button>
+        <button id="btnSaveProfile" onclick="saveProfile()" class="w-full fab-btn text-white font-bold py-3.5 rounded-xl tracking-widest mt-1">完成綁定</button>
       </div>
     </div>
   </div>
 
   <!-- 頂部導覽列 -->
-  <header class="sticky top-0 z-40 bg-[#FDFBF8]/95 backdrop-blur-sm border-b border-[#EFEBE6] px-5 py-3.5">
+  <header class="sticky top-0 z-40 app-header px-4 py-3">
     <div class="max-w-md mx-auto flex justify-between items-center">
-      <h1 class="text-[20px] font-black tracking-widest text-[#5C4B43] cursor-pointer" onclick="switchTab('calendar')"><i class="fa-solid fa-store text-[#D67D6A]"></i> 美少女許願池</h1>
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('calendar')">
+        <img src="./icon.png" alt="icon" class="w-9 h-9 rounded-xl shadow-sm border border-white/80 object-cover bg-white" onerror="this.style.display='none'">
+        <div class="leading-tight">
+          <h1 class="text-[17px] font-black tracking-wider text-[#4A3B34]">美少女許願池</h1>
+          <p class="text-[9px] font-bold tracking-[0.18em] text-[#A6958A] uppercase">Community Group Buy</p>
+        </div>
+      </div>
       <div class="flex items-center gap-2">
-        <button onclick="forceRefresh()" class="w-8 h-8 rounded-full bg-white border border-[#EFEBE6] text-[#8C7F77] flex items-center justify-center shadow-sm active:scale-95"><i class="fa-solid fa-rotate-right"></i></button>
-        <div id="userBadge" class="text-xs font-bold text-[#8C7F77] bg-white border border-[#EFEBE6] px-3 py-1.5 rounded-full cursor-pointer shadow-sm active:scale-95 flex items-center gap-1.5" onclick="openProfileModal()">
+        <button onclick="forceRefresh()" aria-label="重新整理" class="w-8 h-8 rounded-full bg-white/90 border border-[#E8DDD3] text-[#8C7D74] flex items-center justify-center shadow-sm active:scale-95 transition"><i class="fa-solid fa-rotate-right text-xs"></i></button>
+        <div id="userBadge" class="text-xs font-bold text-[#5C4B43] bg-white/90 border border-[#E8DDD3] px-3 py-1.5 rounded-full cursor-pointer shadow-sm active:scale-95 flex items-center gap-1.5 transition" onclick="openProfileModal()">
           <span id="userBadgeText">👤 連線中...</span>
         </div>
       </div>
@@ -223,15 +262,15 @@
   </main>
 
   <!-- 懸浮開團按鈕 -->
-  <div id="fabCreate" class="fixed bottom-[90px] right-5 z-50 hide max-w-md w-full pointer-events-none flex justify-end px-4 mx-auto left-0">
-    <button onclick="renderCreateGroupView()" class="pointer-events-auto bg-[#D67D6A] text-white w-14 h-14 rounded-full shadow-lg border-2 border-white active:scale-95 flex items-center justify-center text-xl"><i class="fa-solid fa-plus"></i></button>
+  <div id="fabCreate" class="fixed bottom-[92px] right-0 z-50 hide max-w-md w-full pointer-events-none flex justify-end px-5 mx-auto left-0">
+    <button onclick="renderCreateGroupView()" class="pointer-events-auto fab-btn text-white w-14 h-14 rounded-full border-2 border-white flex items-center justify-center text-xl"><i class="fa-solid fa-plus"></i></button>
   </div>
 
   <!-- 底部導覽列 -->
-  <nav id="bottomNav" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t flex justify-between items-end pb-safe pt-2 px-6 z-40 rounded-t-3xl hide shadow-[0_-4px_20px_rgba(92,75,67,0.05)]">
-    <button onclick="switchTab('calendar')" class="nav-btn flex-1 flex flex-col items-center p-2 relative" id="nav-calendar"><i class="fa-regular fa-calendar-check text-lg mb-1"></i><span class="text-[10px] font-bold tracking-widest">大廳/行程</span></button>
-    <button onclick="switchTab('record')" class="nav-btn flex-1 flex flex-col items-center p-2 relative" id="nav-record"><div id="recordBadge" class="badge-dot"></div><i class="fa-solid fa-clipboard-list text-lg mb-1"></i><span class="text-[10px] font-bold tracking-widest">我的紀錄</span></button>
-    <button onclick="switchTab('hosted')" class="nav-btn flex-1 flex flex-col items-center p-2 relative" id="nav-hosted"><i class="fa-solid fa-crown text-lg mb-1"></i><span class="text-[10px] font-bold tracking-widest">團主管理</span></button>
+  <nav id="bottomNav" class="fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-[424px] nav-dock flex justify-between items-center pb-safe py-1.5 px-3 z-40 rounded-full hide">
+    <button onclick="switchTab('calendar')" class="nav-btn flex-1 flex flex-col items-center py-1.5 rounded-full relative" id="nav-calendar"><i class="fa-regular fa-calendar-check text-[17px] mb-0.5"></i><span class="text-[10px] font-bold tracking-wider">大廳/行程</span></button>
+    <button onclick="switchTab('record')" class="nav-btn flex-1 flex flex-col items-center py-1.5 rounded-full relative" id="nav-record"><div id="recordBadge" class="badge-dot"></div><i class="fa-solid fa-clipboard-list text-[17px] mb-0.5"></i><span class="text-[10px] font-bold tracking-wider">我的紀錄</span></button>
+    <button onclick="switchTab('hosted')" class="nav-btn flex-1 flex flex-col items-center py-1.5 rounded-full relative" id="nav-hosted"><i class="fa-solid fa-crown text-[17px] mb-0.5"></i><span class="text-[10px] font-bold tracking-wider">團主管理</span></button>
   </nav>
 
   <script>
@@ -240,14 +279,29 @@
     const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwhp_ONZ-g-o_gWk332w1v0iM49dqxjEzPg39fIGbYucO0iYFQXbFkkSN0U4cPTSt9q/exec"; // 例：https://script.google.com/macros/s/xxxx/exec
     // ===================================================================
 
-
     let idToken = "";
     let userProfile = {};
     let announcementText = "歡迎光臨美少女許願池！領貨時請記得自備環保袋喔 ♻️";
     let currentTab = "calendar", globalGroupData = [], currentCalDate = new Date(), currentDetailData = null;
     let currentCoverBase64 = "", currentPayQrBase64 = "", currentFilterType = "all", isFetching = false;
     let payModalGroupId = "";
-    let detailCache = {}; // 團購明細記憶體快取，切換頁面秒開
+    let detailCache = {}; // 團購明細持久化快取 (localStorage + 記憶體)
+    try { detailCache = JSON.parse(localStorage.getItem("WP_DetailCache") || "{}"); } catch(e) { detailCache = {}; }
+    function saveDetailCache() { try { localStorage.setItem("WP_DetailCache", JSON.stringify(detailCache)); } catch(e) {} }
+    let deferredInstallPrompt = null;
+    window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstallPrompt = e; if (currentTab === "calendar" && !document.getElementById("lobbyView").classList.contains("hide")) renderCalendar(); });
+    function triggerA2HS() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        deferredInstallPrompt.userChoice.finally(() => { deferredInstallPrompt = null; setLS("WP_HideA2HS", "1"); renderCalendar(); });
+      } else {
+        AppSwal.fire({
+          title: "📲 加入手機主畫面",
+          html: `<div class="text-left text-xs space-y-2.5 leading-relaxed text-[#5C4B43]"><div><b>🍎 iPhone (Safari)：</b><br>點底部中間「<i class="fa-solid fa-arrow-up-from-bracket"></i> 分享」→ 往下滑選「<b>加入主畫面</b>」</div><div><b>🤖 Android (Chrome)：</b><br>點右上「<b>⋮</b>」→ 選「<b>加到主畫面 / 安裝應用程式</b>」</div></div>`,
+          confirmButtonText: "知道了"
+        });
+      }
+    }
 
     const Toast = Swal.mixin({ toast: true, position: "top", showConfirmButton: false, timer: 2000, background: "rgba(30,30,30,0.88)", color: "#fff", customClass: { popup: "rounded-2xl" } });
     const AppSwal = Swal.mixin({ confirmButtonColor: "#D67D6A", cancelButtonColor: "#A69A94", customClass: { popup: "rounded-3xl", confirmButton: "rounded-xl font-bold", cancelButton: "rounded-xl font-bold" } });
@@ -339,7 +393,7 @@
           if (cachedLobby && Array.isArray(cachedLobby)) globalGroupData = cachedLobby;
         } catch(e) {}
 
-        if (!me.registered) {
+        if (!me.registered || !me.profile.hostLineUrl) {
           showView("lobbyView");
           openProfileModal(true);
           fetchLobbyData();
@@ -398,18 +452,7 @@
       document.getElementById("p_avatar").src = userProfile.pictureUrl || "https://cdn-icons-png.flaticon.com/512/3081/3081840.png";
       document.getElementById("p_door").value = userProfile.doorNumber || "";
       document.getElementById("p_nickname").value = userProfile.nickname || userProfile.displayName || "";
-      document.getElementById("p_payMethod").value = userProfile.paymentMethod || "LINE Pay Money 好友轉帳";
-      document.getElementById("p_payAccount").value = userProfile.paymentAccount || "";
       document.getElementById("p_lineUrl").value = userProfile.hostLineUrl || "";
-      currentPayQrBase64 = userProfile.paymentQrUrl || "";
-      if (currentPayQrBase64) {
-        document.getElementById("p_qrPreview").src = currentPayQrBase64;
-        document.getElementById("p_qrPreview").classList.remove("hide");
-        document.getElementById("p_qrText").innerText = "✅ 已設定收款 QR Code (點此更換)";
-      } else {
-        document.getElementById("p_qrPreview").classList.add("hide");
-        document.getElementById("p_qrText").innerText = "點此上傳個人收款 QR Code";
-      }
       document.getElementById("profileModal").classList.remove("hide");
     }
 
@@ -445,19 +488,20 @@
     async function saveProfile() {
       const door = document.getElementById("p_door").value.trim().toUpperCase();
       const nick = document.getElementById("p_nickname").value.trim();
-      if (!door || !nick) return showToast("請填寫戶號與稱呼", "error");
+      const lineUrl = document.getElementById("p_lineUrl").value.trim();
+      if (!door || !nick || !lineUrl) return showToast("請填寫戶號、稱呼與 LINE ID", "error");
       const btn = document.getElementById("btnSaveProfile");
       btn.disabled = true; btn.innerText = "儲存中...";
       const res = await callAPI("saveProfile", {
         doorNumber: door,
         nickname: nick,
-        paymentMethod: document.getElementById("p_payMethod").value,
-        paymentAccount: document.getElementById("p_payAccount").value.trim(),
-        paymentQrUrl: currentPayQrBase64,
+        paymentMethod: userProfile.paymentMethod || "LINE Pay Money 好友轉帳",
+        paymentAccount: "",
+        paymentQrUrl: "",
         pickupLocation: "",
-        hostLineUrl: document.getElementById("p_lineUrl").value.trim()
+        hostLineUrl: lineUrl
       });
-      btn.disabled = false; btn.innerText = "儲存設定";
+      btn.disabled = false; btn.innerText = "完成綁定";
       if (res.success) {
         userProfile = res.profile;
         updateUserBadge();
@@ -540,6 +584,17 @@
           document.getElementById("recordBadge").style.display = needsAction ? "block" : "none";
           if (!document.getElementById("lobbyView").classList.contains("hide")) renderCurrentTab();
           if (isManual) showToast("已更新最新資料");
+          // ⚡ 背景靜默預抓進行中的團（最多 3 團），點開 0 秒顯示
+          const activeIds = globalGroupData.filter(g => g.status === "開團中").slice(0, 3).map(g => g.groupId);
+          setTimeout(() => {
+            activeIds.forEach((gid, idx) => {
+              setTimeout(() => {
+                callAPI("getGroupDetail", { groupId: gid }).then(dr => {
+                  if (dr && dr.success) { detailCache[gid] = dr; saveDetailCache(); }
+                }).catch(() => {});
+              }, idx * 400);
+            });
+          }, 500);
         }
       } catch (e) {
         showToast("連線失敗，請稍後重試", "error");
@@ -666,7 +721,13 @@
           : `<div class="space-y-2.5 mb-5">${list.map(g => `<div onclick="loadGroupDetail('${g.groupId}')" class="glass-card p-3.5 cursor-pointer active:scale-95 transition flex justify-between items-center"><div class="min-w-0 pr-2"><div class="font-bold text-sm text-[#5C4B43] truncate">${esc(g.groupName)}</div><div class="text-[10px] text-[#A69A94] font-bold mt-1">截單：${esc((g.deadline||"").slice(5,16))} ｜ 到貨：${esc(g.arrivalDate||"未定")}</div></div><span class="shrink-0 text-[10px] font-bold px-2.5 py-1 rounded-full ${g.status==='開團中'?'bg-[#FDF3F3] text-[#D67D6A]':'bg-gray-100 text-gray-500'}">${esc(g.status)}</span></div>`).join("")}</div>`;
       }
 
-      document.getElementById("lobbyList").innerHTML = noticeHtml + filterPillsHtml + filteredCardsHtml + `
+      const isStandalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+      const showA2HS = !isStandalone && getLS("WP_HideA2HS") !== "1";
+      const a2hsHtml = showA2HS
+        ? `<div class="glass-card px-3.5 py-2.5 mb-3 flex items-center gap-2.5 bg-white"><img src="./icon.png" class="w-8 h-8 rounded-lg border border-[#EFEBE6] object-cover shrink-0" onerror="this.style.display='none'"><div class="min-w-0 flex-1 leading-tight"><div class="text-[11px] font-black text-[#4A3B34]">加入手機主畫面，開團像 App 一樣快</div><div class="text-[10px] text-[#8C7D74] mt-0.5">免重複找連結，一點就開</div></div><button onclick="triggerA2HS()" class="shrink-0 bg-[#D67D6A] text-white text-[10px] font-bold px-2.5 py-1.5 rounded-full active:scale-95">${deferredInstallPrompt ? '一鍵安裝' : '看教學'}</button><button onclick="setLS('WP_HideA2HS','1'); renderCalendar();" class="shrink-0 text-gray-300 px-1 text-xs" aria-label="關閉"><i class="fa-solid fa-xmark"></i></button></div>`
+        : "";
+
+      document.getElementById("lobbyList").innerHTML = noticeHtml + a2hsHtml + filterPillsHtml + filteredCardsHtml + `
         <div class="bg-white rounded-3xl p-5 shadow-sm border border-[#EFEBE6] mb-6">
           <div class="flex justify-between items-center mb-5">
             <button onclick="currentCalDate.setMonth(currentCalDate.getMonth()-1); renderCalendar();" class="w-9 h-9 rounded-full bg-[#FDFBF8] border border-[#EFEBE6] text-[#8C7F77]"><i class="fa-solid fa-chevron-left"></i></button>
@@ -966,7 +1027,7 @@
           if (!cached) document.getElementById("detailContent").innerHTML = EMPTY_HTML(res.message || "找不到資料");
           return;
         }
-        detailCache[groupId] = res;
+        detailCache[groupId] = res; saveDetailCache();
         currentDetailData = res;
         const showHost = forceHostView !== null ? forceHostView : (res.group.isHost && currentTab === "hosted");
         if (showHost) renderHostDashboard(res);
@@ -1218,10 +1279,10 @@
       });
       if (!confirm.isConfirmed) return;
 
-      document.getElementById("detailContent").innerHTML = `<div class="flex justify-center py-20"><div class="loader"></div></div>`;
+      showToast("送出訂單中...", "info");
       const res = await callAPI("submitOrder", { groupId, items: arr.join("\n"), total: Math.round(total), note, updateOrderId: updateOrderId || null });
       if (res.success) { showToast("下單成功！"); loadGroupDetail(groupId, false, true); fetchLobbyData(false); }
-      else { showToast(res.message || "下單失敗", "error"); loadGroupDetail(groupId, false, true); }
+      else { showToast(res.message || "下單失敗", "error"); }
     }
 
     async function cancelOrder(orderId) {
@@ -1473,7 +1534,7 @@
       if (target) {
         if (type === "payment") target.isPaid = nextStatus;
         else target.isPickedUp = nextStatus;
-        detailCache[currentDetailData.group.groupId] = currentDetailData;
+        detailCache[currentDetailData.group.groupId] = currentDetailData; saveDetailCache();
         renderHostDashboard(currentDetailData);
         applyHostFilters();
       }
