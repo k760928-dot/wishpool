@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=5.0,user-scalable=yes">
+  <title>美少女許願池｜LINE 智慧開團 v6.0</title>
+  <meta name="theme-color" content="#FDFBF8">
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    body { font-family: 'PingFang TC', 'Heiti TC', sans-serif; background: #FDFBF8; color: #5C4B43; -webkit-tap-highlight-color: transparent; }
+    .glass-card { background: #FFFFFF; border-radius: 20px; box-shadow: 0 4px 20px rgba(92, 75, 67, 0.05); border: 1px solid #EFEBE6; }
+    .hide { display: none !important; }
+    .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+    .img-contain { object-fit: cover; background-color: #FDFBF8; }
+    .loader { border: 3px solid #EFEBE6; border-top: 3px solid #D67D6A; border-radius: 50%; width: 28px; height: 28px; animation: spin 0.8s linear infinite; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .badge-dot { position: absolute; top: 6px; right: 28%; width: 10px; height: 10px; background-color: #EF4444; border-radius: 50%; border: 2px solid white; display: none; }
+    div:where(.swal2-container) { font-family: 'PingFang TC', 'Heiti TC', sans-serif; }
+    .ticker-wrapper { height: 32px; overflow: hidden; background: #FCFAEF; border: 1px solid #F4E8C1; border-radius: 12px; margin-bottom: 16px; }
+    .ticker-move { animation: slide-up-3 9s infinite; display: flex; flex-direction: column; }
+    .ticker-item { height: 32px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; padding: 0 12px; font-size: 11px; color: #D67D6A; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ticker-item b { color: #5C4B43; margin: 0 3px; }
+    @keyframes slide-up-3 { 0%, 25% { transform: translateY(0); } 33%, 58% { transform: translateY(-32px); } 66%, 91% { transform: translateY(-64px); } 100% { transform: translateY(-96px); } }
+  </style>
+</head>
+<body class="antialiased min-h-screen relative pb-28">
+
+  <!-- 圖片燈箱 -->
+  <div id="imageLightbox" class="fixed inset-0 bg-black/90 z-[90] flex items-center justify-center hide" onclick="if(event.target===this)this.classList.add('hide')">
+    <button class="absolute top-5 right-5 text-white text-3xl" onclick="document.getElementById('imageLightbox').classList.add('hide')"><i class="fa-solid fa-xmark"></i></button>
+    <img id="lightboxImg" class="max-w-full max-h-full object-contain p-4">
+  </div>
+
+  <!-- 文案預覽複製彈窗 -->
+  <div id="textViewerModal" class="fixed inset-0 bg-black/50 z-[80] flex items-center justify-center hide px-4 backdrop-blur-sm" onclick="if(event.target===this)this.classList.add('hide')">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl relative flex flex-col" style="max-height:85vh;" onclick="event.stopPropagation()">
+      <button class="absolute top-4 right-4 w-8 h-8 bg-gray-50 rounded-full text-gray-400" onclick="document.getElementById('textViewerModal').classList.add('hide')"><i class="fa-solid fa-xmark"></i></button>
+      <h3 id="textViewerTitle" class="text-lg font-black mb-4 text-[#5C4B43] border-b border-[#EFEBE6] pb-3 pr-6"></h3>
+      <textarea id="textViewerContent" readonly class="w-full flex-1 bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-4 text-sm text-[#5C4B43] outline-none resize-none leading-relaxed mb-4" style="min-height:240px;"></textarea>
+      <button onclick="copyFromTextViewer()" class="w-full bg-[#D67D6A] text-white font-bold py-3.5 rounded-xl shadow-md active:scale-95 tracking-widest"><i class="fa-regular fa-copy mr-1"></i> 一鍵複製內容</button>
+    </div>
+  </div>
+
+  <!-- C2C 付款資訊與回報彈窗 -->
+  <div id="payModal" class="fixed inset-0 bg-black/50 z-[80] flex items-center justify-center hide px-4 backdrop-blur-sm" onclick="if(event.target===this)this.classList.add('hide')">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
+      <button class="absolute top-4 right-4 w-8 h-8 bg-gray-50 rounded-full text-gray-400" onclick="document.getElementById('payModal').classList.add('hide')"><i class="fa-solid fa-xmark"></i></button>
+      <h3 class="text-lg font-black mb-1 text-[#5C4B43] tracking-widest"><i class="fa-solid fa-wallet text-[#06C755] mr-1"></i> 付款給團主</h3>
+      <p id="payModalHost" class="text-xs text-[#A69A94] font-bold mb-4"></p>
+      <div class="bg-[#FDFBF8] border border-[#EFEBE6] rounded-2xl p-4 text-center mb-4">
+        <div class="text-[11px] text-[#A69A94] font-bold">本次應付總額 (含運費)</div>
+        <div id="payModalAmount" class="text-3xl font-black text-[#D67D6A] mt-1">$0</div>
+      </div>
+      <div id="payModalDetails" class="space-y-3 mb-5 text-xs"></div>
+      <div class="border-t border-[#EFEBE6] pt-4">
+        <label class="block text-[11px] font-bold text-[#8C7F77] mb-1.5">轉帳完成後請回報（方便團主快速對帳）</label>
+        <input type="text" id="payReportNote" placeholder="例：LINE Pay Money 已轉 / 帳號後五碼 12345" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-3 text-sm outline-none focus:border-[#06C755] mb-3">
+        <button id="btnReportPay" onclick="submitPaymentReport()" class="w-full bg-[#06C755] text-white font-bold py-3.5 rounded-xl shadow-md active:scale-95 tracking-widest"><i class="fa-solid fa-check-double mr-1"></i> 我已完成轉帳（通知團主核帳）</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 個人資料與團主 C2C 收款設定彈窗 -->
+  <div id="profileModal" class="fixed inset-0 bg-black/50 z-[70] flex items-center justify-center hide px-4 backdrop-blur-sm" onclick="if(event.target===this && userProfile.doorNumber)this.classList.add('hide')">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
+      <button id="btnCloseProfile" class="absolute top-4 right-4 w-8 h-8 bg-gray-50 rounded-full text-gray-400" onclick="document.getElementById('profileModal').classList.add('hide')"><i class="fa-solid fa-xmark"></i></button>
+      <div class="flex items-center gap-3 mb-5 border-b border-[#EFEBE6] pb-4">
+        <img id="p_avatar" src="https://cdn-icons-png.flaticon.com/512/3081/3081840.png" class="w-12 h-12 rounded-full border border-[#EFEBE6] object-cover">
+        <div>
+          <h3 class="text-base font-black text-[#5C4B43] tracking-widest">個人與團主收款設定</h3>
+          <p class="text-[11px] text-[#A69A94] font-bold">綁定一次即可跟團也能隨時當團主！</p>
+        </div>
+      </div>
+      <div class="space-y-3.5">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[10px] font-bold text-[#A69A94] mb-1">戶號 *</label>
+            <input type="text" id="p_door" placeholder="例：E16" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-3 text-sm font-bold outline-none focus:border-[#D67D6A]">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-[#A69A94] mb-1">稱呼 *</label>
+            <input type="text" id="p_nickname" placeholder="例：湘" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-3 text-sm font-bold outline-none focus:border-[#D67D6A]">
+          </div>
+        </div>
+        <div class="bg-[#FCFAEF] border border-[#F4E8C1] rounded-2xl p-3.5 space-y-3">
+          <div class="text-xs font-black text-[#5C4B43]"><i class="fa-solid fa-crown text-[#D67D6A] mr-1"></i> 當團主時的預設收款 / 取貨 (選填)</div>
+          <div>
+            <label class="block text-[10px] font-bold text-[#8C7F77] mb-1">收款方式</label>
+            <select id="p_payMethod" class="w-full bg-white border border-[#EFEBE6] rounded-xl p-2.5 text-xs font-bold outline-none">
+              <option value="LINE Pay Money 好友轉帳">LINE Pay Money 好友轉帳 (0手續費)</option>
+              <option value="LINE Pay Money + 銀行轉帳">LINE Pay Money + 銀行轉帳</option>
+              <option value="銀行轉帳 / TWQR">銀行轉帳 / TWQR</option>
+              <option value="領貨時付現">領貨時付現</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-[#8C7F77] mb-1">收款帳號 (LINE Pay Money 代碼387 / 銀行代碼+帳號)</label>
+            <input type="text" id="p_payAccount" placeholder="例：(387) 1234567890 或 國泰(013) ..." class="w-full bg-white border border-[#EFEBE6] rounded-xl p-2.5 text-xs outline-none focus:border-[#D67D6A]">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-[#8C7F77] mb-1">個人收款 QR Code (LINE Pay Money / 網銀截圖)</label>
+            <div class="relative">
+              <input type="file" accept="image/*" onchange="processPayQrUpload(event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+              <div class="bg-white border border-dashed border-[#D67D6A] text-xs font-bold py-2.5 rounded-xl text-center text-[#D67D6A]"><i class="fa-solid fa-qrcode mr-1"></i> <span id="p_qrText">點此上傳個人收款 QR Code</span></div>
+            </div>
+            <img id="p_qrPreview" class="hide mt-2 mx-auto w-36 h-36 object-contain rounded-xl border border-[#EFEBE6] bg-white p-1">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-[#8C7F77] mb-1">預設領貨地點</label>
+            <input type="text" id="p_pickup" placeholder="例：E16 門口自取 / 管理室寄放" class="w-full bg-white border border-[#EFEBE6] rounded-xl p-2.5 text-xs outline-none focus:border-[#D67D6A]">
+          </div>
+        </div>
+        <button id="btnSaveProfile" onclick="saveProfile()" class="w-full bg-[#D67D6A] text-white font-bold py-3.5 rounded-xl shadow-md active:scale-95 tracking-widest">儲存設定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-40 bg-[#FDFBF8]/95 backdrop-blur-sm border-b border-[#EFEBE6] px-5 py-3.5">
+    <div class="max-w-md mx-auto flex justify-between items-center">
+      <h1 class="text-[20px] font-black tracking-widest text-[#5C4B43] cursor-pointer" onclick="switchTab('calendar')"><i class="fa-solid fa-store text-[#D67D6A]"></i> 美少女許願池</h1>
+      <div class="flex items-center gap-2">
+        <button onclick="forceRefresh()" class="w-8 h-8 rounded-full bg-white border border-[#EFEBE6] text-[#8C7F77] flex items-center justify-center shadow-sm active:scale-95"><i class="fa-solid fa-rotate-right"></i></button>
+        <div id="userBadge" class="text-xs font-bold text-[#8C7F77] bg-white border border-[#EFEBE6] px-3 py-1.5 rounded-full cursor-pointer shadow-sm active:scale-95 flex items-center gap-1.5" onclick="openProfileModal()">
+          <span id="userBadgeText">👤 連線中...</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-md mx-auto relative px-4 pt-5">
+    <div id="bootView" class="glass-card p-10 text-center">
+      <div class="loader mx-auto mb-4"></div>
+      <p id="bootMsg" class="text-xs font-bold text-[#8C7F77] tracking-widest">正在透過 LINE 驗證身分...</p>
+    </div>
+
+    <div id="lobbyView" class="hide"><div id="lobbyList" class="min-h-[300px] pb-6"></div></div>
+
+    <!-- 開團頁 -->
+    <div id="createView" class="glass-card p-6 hide">
+      <div class="flex justify-between items-center mb-5 border-b pb-3">
+        <h2 class="text-lg font-bold tracking-widest"><i class="fa-solid fa-pen-to-square text-[#D67D6A] mr-2"></i>發起新團購</h2>
+        <button onclick="switchTab('calendar')" class="w-8 h-8 bg-gray-50 text-gray-400 rounded-full"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="space-y-4">
+        <input type="text" id="c_groupName" placeholder="團購主題 (例：新竹福源花生醬)" class="w-full bg-white border border-[#EFEBE6] rounded-xl p-3 outline-none focus:border-[#D67D6A]">
+        <div>
+          <div class="relative mt-1">
+            <input type="file" accept="image/*" onchange="processCoverUpload(event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+            <div class="bg-white border border-[#EFEBE6] text-xs font-bold py-3 rounded-xl flex justify-center gap-2"><i class="fa-solid fa-image text-[#D67D6A]"></i><span id="coverUploadText">點此上傳商品封面圖</span></div>
+          </div>
+          <img id="coverPreview" class="hide mt-3 rounded-xl border border-[#EFEBE6] w-full h-48 img-contain shadow-sm">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-gray-500 mb-1.5 ml-1">⏰ 截單時間</label>
+          <div class="flex space-x-2">
+            <input type="date" id="c_deadline_date" class="w-3/5 bg-white border border-[#EFEBE6] rounded-lg p-2.5 text-sm outline-none focus:border-[#D67D6A]">
+            <input type="time" id="c_deadline_time" value="17:00" class="w-2/5 bg-white border border-[#EFEBE6] rounded-lg p-2.5 text-sm outline-none focus:border-[#D67D6A]">
+          </div>
+        </div>
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <label class="text-xs font-bold text-gray-500 ml-1">🚚 預計到貨</label>
+            <label class="text-xs cursor-pointer text-gray-500 font-bold"><input type="checkbox" id="c_arrival_tbd" class="accent-[#D67D6A] mr-1" onchange="document.getElementById('c_arrival_date').disabled=this.checked; if(this.checked)document.getElementById('c_arrival_date').value='';"> 未定</label>
+          </div>
+          <input type="date" id="c_arrival_date" class="w-full bg-white border border-[#EFEBE6] rounded-lg p-2.5 text-sm outline-none focus:border-[#D67D6A] disabled:opacity-40">
+        </div>
+        <div>
+          <select id="c_shipping_type" onchange="document.getElementById('c_shipping_fee').className=this.value==='免運'?'hide':'w-full bg-white border border-[#EFEBE6] rounded-lg p-2.5 mt-2 outline-none focus:border-[#D67D6A]'" class="w-full bg-white border border-[#EFEBE6] rounded-lg p-2.5 outline-none focus:border-[#D67D6A]">
+            <option value="免運">免運</option>
+            <option value="按人分攤">按人分攤</option>
+            <option value="按件分攤">按件分攤</option>
+          </select>
+          <input type="number" id="c_shipping_fee" placeholder="總運費金額" class="hide">
+        </div>
+        <div class="bg-[#FDFBF8] p-4 rounded-xl border border-[#EFEBE6] space-y-2.5">
+          <div class="flex justify-between items-center">
+            <h4 class="text-xs font-bold text-gray-500"><i class="fa-solid fa-wallet text-[#06C755] mr-1"></i> 本團收款與領貨 (自動帶入您的設定)</h4>
+            <button type="button" onclick="openProfileModal()" class="text-[10px] text-[#D67D6A] font-bold underline">改預設</button>
+          </div>
+          <input type="text" id="c_payInfo" placeholder="收款方式 (例：LINE Pay Money 好友轉帳)" class="w-full bg-white border border-[#EFEBE6] rounded-lg p-2.5 text-xs outline-none">
+          <input type="text" id="c_payAccount" placeholder="收款帳號 (代碼387 / 銀行帳號，選填)" class="w-full bg-white border border-[#EFEBE6] rounded-lg p-2.5 text-xs outline-none">
+          <input type="text" id="c_pickup" placeholder="領貨地點 (例：E16 門口 / 管理室)" class="w-full bg-white border border-[#EFEBE6] rounded-lg p-2.5 text-xs outline-none">
+        </div>
+        <div class="bg-[#FDFBF8] p-4 rounded-xl border border-[#EFEBE6]">
+          <h4 class="text-xs font-bold mb-2 text-gray-500"><i class="fa-solid fa-sliders mr-1 text-[#D67D6A]"></i> 成團目標 (選填)</h4>
+          <div class="flex justify-between items-center">
+            <input type="number" id="c_target_amount" placeholder="成團目標金額 $" class="w-3/5 bg-white border border-[#EFEBE6] rounded-lg p-2.5 text-sm outline-none">
+            <label class="w-2/5 text-[10px] text-[#8C7F77] flex items-center justify-end cursor-pointer font-bold"><input type="checkbox" id="c_auto_close" class="w-3 h-3 accent-[#D67D6A] mr-1.5"> 滿額結單</label>
+          </div>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-[#EFEBE6] relative shadow-sm">
+          <label class="block text-xs font-bold mb-2 text-[#5C4B43]">🪄 AI 菜單自動打字</label>
+          <input type="file" accept="image/*" onchange="processAIUpload(event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+          <div class="bg-[#FDFBF8] border border-[#EFEBE6] text-xs font-bold py-3 text-center rounded-xl text-[#8C7F77]"><i class="fa-solid fa-camera mr-1 text-[#D67D6A]"></i> 拍照辨識菜單</div>
+          <div id="aiStatus" class="hide text-[10px] text-[#D67D6A] text-center mt-2 font-bold"><i class="fa-solid fa-spinner fa-spin"></i> AI 努力辨識中...</div>
+        </div>
+        <div class="border border-[#EFEBE6] p-4 rounded-xl bg-white shadow-sm">
+          <div class="flex justify-between mb-3 border-b border-[#EFEBE6] pb-2">
+            <h4 class="font-bold text-sm text-[#5C4B43]">🛒 商品內容</h4>
+            <button type="button" onclick="addMenuItemRow()" class="text-[10px] bg-[#FDFBF8] border border-[#EFEBE6] px-2.5 py-1 rounded-md font-bold text-[#8C7F77]">➕ 新增</button>
+          </div>
+          <div id="menuItemList" class="space-y-2 mb-2"></div>
+        </div>
+        <button onclick="submitNewGroup()" id="btnCreate" class="w-full bg-[#D67D6A] text-white font-bold py-4 rounded-xl shadow-md active:scale-95 tracking-widest text-lg">發布開團</button>
+      </div>
+    </div>
+
+    <div id="detailView" class="hide"><div id="detailContent"></div></div>
+
+    <!-- 修改開團設定彈窗 -->
+    <div id="editSettingsModal" class="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center hide px-4 backdrop-blur-sm" onclick="if(event.target===this)this.classList.add('hide')">
+      <div class="bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
+        <h3 class="text-base font-bold mb-4 text-[#5C4B43]"><i class="fa-solid fa-pen-to-square text-[#D67D6A] mr-2"></i>修改開團設定</h3>
+        <div class="space-y-3">
+          <div><label class="block text-[10px] font-bold text-[#A69A94] mb-1">截單時間</label><div class="flex space-x-2"><input type="date" id="e_deadline_date" class="w-3/5 bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 text-sm"><input type="time" id="e_deadline_time" class="w-2/5 bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 text-sm"></div></div>
+          <div><label class="block text-[10px] font-bold text-[#A69A94] mb-1">預計到貨</label><div class="flex space-x-2"><input type="date" id="e_arrival_date" class="w-3/5 bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 text-sm disabled:opacity-40"><label class="w-2/5 bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 flex items-center justify-center text-xs text-[#8C7F77] font-bold"><input type="checkbox" id="e_arrival_tbd" class="accent-[#D67D6A] mr-1" onchange="document.getElementById('e_arrival_date').disabled=this.checked; if(this.checked)document.getElementById('e_arrival_date').value='';"> 未定</label></div></div>
+          <div><label class="block text-[10px] font-bold text-[#A69A94] mb-1">運費規則</label><select id="e_shipping_type" onchange="document.getElementById('e_shipping_fee').className=this.value==='免運'?'hide':'w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 mt-2 text-sm'" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 text-sm"><option value="免運">免運</option><option value="按人分攤">按人分攤</option><option value="按件分攤">按件分攤</option></select><input type="number" id="e_shipping_fee" placeholder="總運費金額" class="hide"></div>
+          <div><label class="block text-[10px] font-bold text-[#A69A94] mb-1">收款方式 / 帳號 / 領貨點</label><input type="text" id="e_payInfo" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 text-xs mb-2"><input type="text" id="e_payAccount" placeholder="收款帳號" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 text-xs mb-2"><input type="text" id="e_pickup" placeholder="領貨地點" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 text-xs"></div>
+        </div>
+        <div class="border border-[#EFEBE6] p-3.5 rounded-xl bg-[#FDFBF8] mt-4">
+          <div class="flex justify-between items-center mb-2"><h4 class="font-bold text-xs text-[#5C4B43]">🛒 修改商品內容</h4><button type="button" onclick="addEditMenuItemRow()" class="text-[10px] bg-white border border-[#EFEBE6] text-[#8C7F77] px-2 py-1 rounded-md font-bold">➕ 新增</button></div>
+          <div id="e_menuItemList" class="space-y-2"></div>
+        </div>
+        <div class="flex gap-3 mt-5"><button type="button" onclick="document.getElementById('editSettingsModal').classList.add('hide')" class="flex-1 bg-[#FDFBF8] text-[#8C7F77] font-bold py-3 rounded-xl text-sm border border-[#EFEBE6]">取消</button><button type="button" onclick="saveEditSettings()" id="btnSaveEdit" class="flex-1 bg-[#D67D6A] text-white font-bold py-3 rounded-xl text-sm">儲存設定</button></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 懸浮開團按鈕 -->
+  <div id="fabCreate" class="fixed bottom-[90px] right-5 z-50 hide max-w-md w-full pointer-events-none flex justify-end px-4 mx-auto left-0">
+    <button onclick="renderCreateGroupView()" class="pointer-events-auto bg-[#D67D6A] text-white w-14 h-14 rounded-full shadow-lg border-2 border-white active:scale-95 flex items-center justify-center text-xl"><i class="fa-solid fa-plus"></i></button>
+  </div>
+
+  <!-- 底部導覽列 -->
+  <nav id="bottomNav" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t flex justify-between items-end pb-safe pt-2 px-6 z-40 rounded-t-3xl hide shadow-[0_-4px_20px_rgba(92,75,67,0.05)]">
+    <button onclick="switchTab('calendar')" class="nav-btn flex-1 flex flex-col items-center p-2 relative" id="nav-calendar"><i class="fa-regular fa-calendar-check text-lg mb-1"></i><span class="text-[10px] font-bold tracking-widest">大廳/行程</span></button>
+    <button onclick="switchTab('record')" class="nav-btn flex-1 flex flex-col items-center p-2 relative" id="nav-record"><div id="recordBadge" class="badge-dot"></div><i class="fa-solid fa-clipboard-list text-lg mb-1"></i><span class="text-[10px] font-bold tracking-widest">我的紀錄</span></button>
+    <button onclick="switchTab('hosted')" class="nav-btn flex-1 flex flex-col items-center p-2 relative" id="nav-hosted"><i class="fa-solid fa-crown text-lg mb-1"></i><span class="text-[10px] font-bold tracking-widest">團主管理</span></button>
+  </nav>
+
+  <script>
+    // ==================== ⚠️ 上線前只需修改這 2 行 ====================
+    const LIFF_ID = "2013493495-rTPyW9AS"; // 例：2001234567-AbCdEfGh
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwhp_ONZ-g-o_gWk332w1v0iM49dqxjEzPg39fIGbYucO0iYFQXbFkkSN0U4cPTSt9q/exec"; // 例：https://script.google.com/macros/s/xxxx/exec
+    // ===================================================================
+
+    let idToken = "";
+    let userProfile = {};
+    let announcementText = "歡迎光臨美少女許願池！領貨時請記得自備環保袋喔 ♻️";
+    let currentTab = "calendar", globalGroupData = [], currentCalDate = new Date(), currentDetailData = null;
+    let currentCoverBase64 = "", currentPayQrBase64 = "", currentFilterType = "all", isFetching = false;
+    let payModalGroupId = "";
+
+    const Toast = Swal.mixin({ toast: true, position: "top", showConfirmButton: false, timer: 2000, background: "rgba(30,30,30,0.88)", color: "#fff", customClass: { popup: "rounded-2xl" } });
+    const AppSwal = Swal.mixin({ confirmButtonColor: "#D67D6A", cancelButtonColor: "#A69A94", customClass: { popup: "rounded-3xl", confirmButton: "rounded-xl font-bold", cancelButton: "rounded-xl font-bold" } });
+    function showToast(msg, icon = "success") { Toast.fire({ icon: icon, title: msg }); }
+    function esc(s) { return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+    function getLS(k) { return localStorage.getItem(k) || ""; }
+    function setLS(k, v) { localStorage.setItem(k, v); }
+    function togglePanel(id, iconEl) { const el = document.getElementById(id); if (el) el.classList.toggle("hide"); if (iconEl) iconEl.classList.toggle("rotate-180"); }
+    function openImageLightbox(src) { document.getElementById("lightboxImg").src = src; document.getElementById("imageLightbox").classList.remove("hide"); }
+    function openTextModal(text, title) { document.getElementById("textViewerTitle").innerText = title; document.getElementById("textViewerContent").value = text; document.getElementById("textViewerModal").classList.remove("hide"); }
+    function copyFromTextViewer() { navigator.clipboard.writeText(document.getElementById("textViewerContent").value); showToast("內容已複製"); document.getElementById("textViewerModal").classList.add("hide"); }
+
+    const SKELETON_HTML = `<div class="p-4 w-full"><div class="animate-pulse h-24 bg-[#FDFBF8] border border-[#EFEBE6] rounded-2xl mb-4"></div><div class="animate-pulse h-24 bg-[#FDFBF8] border border-[#EFEBE6] rounded-2xl mb-4"></div></div>`;
+    const EMPTY_HTML = (msg) => `<div class="text-center py-14 text-[#A69A94] bg-white border border-dashed border-[#EFEBE6] rounded-3xl mt-4"><i class="fa-solid fa-box-open text-4xl mb-3 text-[#EFEBE6]"></i><p class="text-sm font-bold">目前無紀錄</p><p class="text-xs mt-1">${msg}</p></div>`;
+
+    // ==================== GAS API 呼叫封裝 (免 CORS Preflight) ====================
+    async function callAPI(action, payload = {}) {
+      const res = await fetch(GAS_API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        redirect: "follow",
+        body: JSON.stringify({ action, idToken, payload })
+      });
+      const data = await res.json();
+      if (!data.success && data.code === "AUTH_ERROR") {
+        AppSwal.fire("LINE 憑證過期", "請重新整理頁面以更新登入狀態", "warning").then(() => location.reload());
+      }
+      return data;
+    }
+
+    // ==================== LIFF 啟動流程 ====================
+    window.addEventListener("load", async () => {
+      try {
+        if (LIFF_ID.includes("請貼上") || GAS_API_URL.includes("請貼上")) {
+          document.getElementById("bootMsg").innerText = "⚠️ 尚未在 index.html 填入 LIFF_ID 與 GAS_API_URL";
+          return;
+        }
+        await liff.init({ liffId: LIFF_ID });
+        if (!liff.isLoggedIn()) {
+          liff.login({ redirectUri: window.location.href });
+          return;
+        }
+        idToken = liff.getIDToken();
+        if (!idToken) {
+          document.getElementById("bootMsg").innerText = "⚠️ 無法取得 LINE 憑證，請確認 LIFF Scope 已勾選 openid 與 profile";
+          return;
+        }
+
+        document.getElementById("bootMsg").innerText = "正在讀取您的社區資料...";
+        const me = await callAPI("getMe");
+        if (!me.success) {
+          document.getElementById("bootMsg").innerText = "連線失敗：" + me.message;
+          return;
+        }
+
+        userProfile = me.profile;
+        announcementText = me.announcement || announcementText;
+        updateUserBadge();
+
+        const params = new URLSearchParams(window.location.search);
+        const targetGroupId = params.get("id");
+
+        if (!me.registered) {
+          showView("lobbyView");
+          openProfileModal(true);
+          fetchLobbyData();
+        } else if (targetGroupId) {
+          loadGroupDetail(targetGroupId);
+          fetchLobbyData(false);
+        } else {
+          switchTab("calendar");
+        }
+      } catch (err) {
+        document.getElementById("bootMsg").innerText = "LIFF 初始化失敗：" + err.message;
+      }
+    });
+
+    function updateUserBadge() {
+      const text = userProfile.doorNumber ? `${userProfile.doorNumber} ${userProfile.nickname}` : userProfile.displayName;
+      document.getElementById("userBadgeText").innerText = `👤 ${text}`;
+    }
+
+    function showView(v) {
+      ["bootView", "lobbyView", "createView", "detailView"].forEach(id => document.getElementById(id).classList.add("hide"));
+      document.getElementById(v).classList.remove("hide");
+      document.getElementById("bottomNav").classList.toggle("hide", v === "bootView");
+      document.getElementById("fabCreate").classList.toggle("hide", !(v === "lobbyView" && (currentTab === "calendar" || currentTab === "hosted")));
+      window.scrollTo(0, 0);
+    }
+
+    function updateNavUI() {
+      ["calendar", "record", "hosted"].forEach(t => {
+        document.getElementById("nav-" + t).style.color = (t === currentTab) ? "#D67D6A" : "#A69A94";
+      });
+    }
+
+    function switchTab(t) {
+      currentTab = t;
+      updateNavUI();
+      showView("lobbyView");
+      if (globalGroupData.length > 0) renderCurrentTab();
+      else fetchLobbyData();
+    }
+
+    function forceRefresh() {
+      showToast("資料同步中...", "info");
+      if (!document.getElementById("detailView").classList.contains("hide") && currentDetailData?.group) {
+        loadGroupDetail(currentDetailData.group.groupId);
+        fetchLobbyData(false);
+      } else {
+        fetchLobbyData(true);
+      }
+    }
+
+    // ==================== 個人與團主 C2C 設定 ====================
+    function openProfileModal(isFirst = false) {
+      document.getElementById("btnCloseProfile").classList.toggle("hide", isFirst);
+      document.getElementById("p_avatar").src = userProfile.pictureUrl || "https://cdn-icons-png.flaticon.com/512/3081/3081840.png";
+      document.getElementById("p_door").value = userProfile.doorNumber || "";
+      document.getElementById("p_nickname").value = userProfile.nickname || userProfile.displayName || "";
+      document.getElementById("p_payMethod").value = userProfile.paymentMethod || "LINE Pay Money 好友轉帳";
+      document.getElementById("p_payAccount").value = userProfile.paymentAccount || "";
+      document.getElementById("p_pickup").value = userProfile.pickupLocation || "";
+      currentPayQrBase64 = userProfile.paymentQrUrl || "";
+      if (currentPayQrBase64) {
+        document.getElementById("p_qrPreview").src = currentPayQrBase64;
+        document.getElementById("p_qrPreview").classList.remove("hide");
+        document.getElementById("p_qrText").innerText = "✅ 已設定收款 QR Code (點此更換)";
+      } else {
+        document.getElementById("p_qrPreview").classList.add("hide");
+        document.getElementById("p_qrText").innerText = "點此上傳個人收款 QR Code";
+      }
+      document.getElementById("profileModal").classList.remove("hide");
+    }
+
+    function compressImage(file, maxSize, callback) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          let w = img.width, h = img.height;
+          if (w > h && w > maxSize) { h *= maxSize / w; w = maxSize; }
+          else if (h >= w && h > maxSize) { w *= maxSize / h; h = maxSize; }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          callback(canvas.toDataURL("image/jpeg", 0.75));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function processPayQrUpload(event) {
+      const file = event.target.files[0]; if (!file) return;
+      document.getElementById("p_qrText").innerText = "處理中...";
+      compressImage(file, 600, (b64) => {
+        currentPayQrBase64 = b64;
+        document.getElementById("p_qrPreview").src = b64;
+        document.getElementById("p_qrPreview").classList.remove("hide");
+        document.getElementById("p_qrText").innerText = "✅ QR Code 已選取";
+      });
+    }
+
+    async function saveProfile() {
+      const door = document.getElementById("p_door").value.trim().toUpperCase();
+      const nick = document.getElementById("p_nickname").value.trim();
+      if (!door || !nick) return showToast("請填寫戶號與稱呼", "error");
+      const btn = document.getElementById("btnSaveProfile");
+      btn.disabled = true; btn.innerText = "儲存中...";
+      const res = await callAPI("saveProfile", {
+        doorNumber: door,
+        nickname: nick,
+        paymentMethod: document.getElementById("p_payMethod").value,
+        paymentAccount: document.getElementById("p_payAccount").value.trim(),
+        paymentQrUrl: currentPayQrBase64,
+        pickupLocation: document.getElementById("p_pickup").value.trim()
+      });
+      btn.disabled = false; btn.innerText = "儲存設定";
+      if (res.success) {
+        userProfile = res.profile;
+        updateUserBadge();
+        document.getElementById("profileModal").classList.add("hide");
+        showToast("設定已儲存！");
+        if (globalGroupData.length === 0) fetchLobbyData();
+      } else {
+        showToast(res.message || "儲存失敗", "error");
+      }
+    }
+
+    // ==================== LINE Flex Message 群組分享 (0 推播額度) ====================
+    async function shareGroupToLine(group, type = "open") {
+      if (!liff.isApiAvailable("shareTargetPicker")) {
+        const liffUrl = `https://liff.line.me/${LIFF_ID}?id=${group.groupId}`;
+        navigator.clipboard.writeText(`【${group.groupName}】開團囉！點此跟團：${liffUrl}`);
+        return showToast("已複製開團連結（請在 LINE 內開啟以使用精美卡片分享）", "info");
+      }
+      const liffUrl = `https://liff.line.me/${LIFF_ID}?id=${group.groupId}`;
+      const isArrival = type === "arrival";
+      const badgeText = isArrival ? "🚚 到貨通知" : "🔥 新團開跑";
+      const badgeColor = isArrival ? "#8FA382" : "#D67D6A";
+      const btnText = isArrival ? "查看明細與付款" : "🛒 立即點我跟團";
+      const heroBlock = (group.imageUrl && group.imageUrl.startsWith("https://")) ? {
+        type: "image", url: group.imageUrl, size: "full", aspectRatio: "20:13", aspectMode: "cover"
+      } : undefined;
+
+      const bubble = {
+        type: "bubble",
+        body: {
+          type: "box", layout: "vertical", spacing: "sm",
+          contents: [
+            { type: "text", text: badgeText, weight: "bold", color: badgeColor, size: "xs" },
+            { type: "text", text: group.groupName || "社區團購", weight: "bold", size: "lg", wrap: true, color: "#5C4B43" },
+            {
+              type: "box", layout: "vertical", margin: "md", spacing: "xs",
+              contents: [
+                { type: "text", text: `👑 主揪：[${group.hostDoor || ""}] ${group.hostName}`, size: "xs", color: "#8C7F77" },
+                { type: "text", text: `⏰ 截單：${group.deadline || "額滿為止"}`, size: "xs", color: "#8C7F77" },
+                { type: "text", text: `🚚 運費：${group.shippingInfo || "免運"}`, size: "xs", color: "#8C7F77" }
+              ]
+            }
+          ]
+        },
+        footer: {
+          type: "box", layout: "vertical",
+          contents: [{
+            type: "button", style: "primary", color: badgeColor, height: "sm",
+            action: { type: "uri", label: btnText, uri: liffUrl }
+          }]
+        }
+      };
+      if (heroBlock) bubble.hero = heroBlock;
+
+      try {
+        const res = await liff.shareTargetPicker([{
+          type: "flex",
+          altText: `${badgeText}｜${group.groupName}（主揪：${group.hostName}）`,
+          contents: bubble
+        }]);
+        if (res) showToast("卡片已發送到 LINE！");
+      } catch (e) {
+        showToast("分享已取消或未開啟 Share Target Picker", "info");
+      }
+    }
+
+    // ==================== 大廳資料與三大頁籤 ====================
+    async function fetchLobbyData(isManual = false) {
+      if (isFetching) return;
+      isFetching = true;
+      if (!isManual && globalGroupData.length === 0) document.getElementById("lobbyList").innerHTML = SKELETON_HTML;
+      try {
+        const r = await callAPI("getLobbyData");
+        if (r.success) {
+          globalGroupData = r.groups || [];
+          if (r.announcement) announcementText = r.announcement;
+          const hiddenList = JSON.parse(getLS("KT_HiddenOrders") || "[]");
+          const needsAction = globalGroupData.some(g => g.isMember && g.myUnpaid > 0 && !hiddenList.includes(g.groupId));
+          document.getElementById("recordBadge").style.display = needsAction ? "block" : "none";
+          if (!document.getElementById("lobbyView").classList.contains("hide")) renderCurrentTab();
+          if (isManual) showToast("已更新最新資料");
+        }
+      } catch (e) {
+        showToast("連線失敗，請稍後重試", "error");
+      } finally {
+        isFetching = false;
+      }
+    }
+
+    function renderCurrentTab() {
+      if (currentTab === "calendar") renderCalendar();
+      else if (currentTab === "record") renderRecord();
+      else renderHosted();
+    }
+
+    async function editAnnouncement() {
+      const { value: txt } = await AppSwal.fire({ title: "修改社區小公告", input: "textarea", inputValue: announcementText, showCancelButton: true, confirmButtonText: "儲存", cancelButtonText: "取消" });
+      if (txt === undefined) return;
+      const res = await callAPI("updateAnnouncement", { text: txt });
+      if (res.success) { announcementText = txt; renderCalendar(); showToast("公告已更新"); }
+    }
+
+    function renderCalendar() {
+      const y = currentCalDate.getFullYear(), m = currentCalDate.getMonth();
+      const firstDay = new Date(y, m, 1), lastDay = new Date(y, m + 1, 0);
+      let evs = [];
+      globalGroupData.filter(g => g.status !== "已刪除").forEach(g => {
+        if (g.createTime && g.deadline) {
+          let s = new Date(g.createTime.split(" ")[0].replace(/-/g, "/"));
+          let e = new Date(g.deadline.split(" ")[0].replace(/-/g, "/"));
+          s.setHours(0,0,0,0); e.setHours(0,0,0,0);
+          evs.push({ id: g.groupId, name: g.groupName, status: g.status, start: s, end: e, type: "span" });
+        }
+        if (g.arrivalDate && g.arrivalDate !== "未定") {
+          let a = new Date(g.arrivalDate.split(" ")[0].replace(/-/g, "/"));
+          a.setHours(0,0,0,0);
+          evs.push({ id: g.groupId, name: g.groupName, status: g.status, start: a, end: a, type: "arrive" });
+        }
+      });
+
+      let weeks = [], curr = new Date(firstDay);
+      curr.setDate(curr.getDate() - curr.getDay());
+      while (curr <= lastDay || curr.getDay() !== 0) {
+        let w = [];
+        for (let i = 0; i < 7; i++) { w.push(new Date(curr)); curr.setDate(curr.getDate() + 1); }
+        weeks.push(w);
+      }
+
+      const today = new Date(); today.setHours(0,0,0,0);
+      let html = "";
+      weeks.forEach(week => {
+        let wStart = week[0], wEnd = week[6], daysHtml = "";
+        week.forEach(d => {
+          const ds = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+          const isToday = d.getTime() === today.getTime();
+          const numHtml = isToday
+            ? `<div class="bg-[#D67D6A] text-white w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold mx-auto">${d.getDate()}</div>`
+            : `<div class="text-[11px] font-bold ${d.getMonth()===m ? "text-[#8C7F77]" : "text-gray-300"} text-center w-6 h-6 flex items-center justify-center mx-auto">${d.getDate()}</div>`;
+          daysHtml += `<div class="border-r border-[#EFEBE6] h-full pt-1 last:border-r-0 cursor-pointer" onclick="showDayEvents('${ds}')">${numHtml}</div>`;
+        });
+
+        let weekEvs = evs.filter(e => e.start <= wEnd && e.end >= wStart).map(e => {
+          let l = Math.max(0, e.start > wStart ? e.start.getDay() : 0);
+          let r = Math.min(6, e.end < wEnd ? e.end.getDay() : 6);
+          return { ...e, leftIdx: l, span: r - l + 1 };
+        });
+
+        let slots = [];
+        weekEvs.forEach(e => {
+          let assigned = false;
+          for (let s = 0; s < slots.length; s++) {
+            let ok = true;
+            for (let i = e.leftIdx; i < e.leftIdx + e.span; i++) if (slots[s][i]) ok = false;
+            if (ok) { for (let i = e.leftIdx; i < e.leftIdx + e.span; i++) slots[s][i] = true; e.slot = s; assigned = true; break; }
+          }
+          if (!assigned) { let ns = Array(7).fill(false); for (let i = e.leftIdx; i < e.leftIdx + e.span; i++) ns[i] = true; slots.push(ns); e.slot = slots.length - 1; }
+        });
+
+        const baseH = Math.max(64, slots.length * 28 + 34);
+        let evHtml = "";
+        weekEvs.forEach(e => {
+          const bg = e.type === "arrive" ? "bg-[#8FA382] text-white" : (e.status === "已結單" ? "bg-gray-300 text-gray-600" : "bg-[#D6A19E] text-white");
+          evHtml += `<div class="absolute px-0.5" style="top:${30 + e.slot*28}px; left:${e.leftIdx*(100/7)}%; width:${e.span*(100/7)}%; height:24px;">
+            <div onclick="loadGroupDetail('${e.id}')" class="w-full h-full pointer-events-auto ${bg} rounded-md flex items-center px-1.5 overflow-hidden cursor-pointer"><span class="text-[9px] font-bold truncate">${esc(e.name)}</span></div>
+          </div>`;
+        });
+        html += `<div class="relative border-b border-[#EFEBE6] last:border-b-0 w-full" style="height:${baseH}px;"><div class="absolute inset-0 grid grid-cols-7">${daysHtml}</div><div class="absolute inset-0 pointer-events-none">${evHtml}</div></div>`;
+      });
+
+      const mNames = ["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"];
+      const adminEditBtn = userProfile.isAdmin ? `<button onclick="editAnnouncement()" class="text-[10px] text-[#D67D6A] ml-2 underline">編輯</button>` : "";
+      const noticeHtml = `<div class="bg-[#FDFBF8] border border-[#EFEBE6] rounded-2xl p-4 mb-4 flex gap-3 shadow-sm items-start">
+        <div class="bg-white w-8 h-8 rounded-full flex items-center justify-center shrink-0 border border-[#EFEBE6]"><i class="fa-solid fa-bullhorn text-[#D67D6A]"></i></div>
+        <div class="flex-1"><h3 class="text-xs font-bold text-[#5C4B43] mb-1">小公告 ${adminEditBtn}</h3><p class="text-[11px] text-[#8C7F77] leading-relaxed">${esc(announcementText)}</p></div>
+      </div>`;
+
+      document.getElementById("lobbyList").innerHTML = noticeHtml + `
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-[#EFEBE6] mb-6">
+          <div class="flex justify-between items-center mb-5">
+            <button onclick="currentCalDate.setMonth(currentCalDate.getMonth()-1); renderCalendar();" class="w-9 h-9 rounded-full bg-[#FDFBF8] border border-[#EFEBE6] text-[#8C7F77]"><i class="fa-solid fa-chevron-left"></i></button>
+            <div class="text-center"><h2 class="text-xl font-serif text-[#5E7A75] font-black tracking-[0.2em]">${mNames[m]}</h2><p class="text-xs text-[#A69A94] font-bold">${y}</p></div>
+            <button onclick="currentCalDate.setMonth(currentCalDate.getMonth()+1); renderCalendar();" class="w-9 h-9 rounded-full bg-[#FDFBF8] border border-[#EFEBE6] text-[#8C7F77]"><i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+          <div class="border border-[#EFEBE6] rounded-2xl overflow-hidden">
+            <div class="grid grid-cols-7 text-center text-[10px] font-bold text-[#A69A94] border-b border-[#EFEBE6] bg-[#FDFBF8] py-2"><div class="text-[#C97A7E]">SUN</div><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div class="text-[#8FA382]">SAT</div></div>
+            <div class="flex flex-col bg-white">${html}</div>
+          </div>
+          <div class="flex justify-center gap-4 mt-4 text-[10px] font-bold text-[#8C7F77]">
+            <div class="flex items-center"><span class="w-3 h-3 rounded-sm bg-[#D6A19E] mr-1"></span>開團期間</div>
+            <div class="flex items-center"><span class="w-3 h-3 rounded-sm bg-[#8FA382] mr-1"></span>預計到貨</div>
+            <div class="flex items-center"><span class="w-3 h-3 rounded-sm bg-gray-300 mr-1"></span>已結單</div>
+          </div>
+        </div>
+        <div id="dayEventsContainer"></div>`;
+      showDayEvents(`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`);
+    }
+
+    function showDayEvents(ds) {
+      let evs = [];
+      const dT = new Date(ds.replace(/-/g, "/")); dT.setHours(0,0,0,0);
+      globalGroupData.filter(g => g.status !== "已刪除").forEach(g => {
+        if (g.createTime && g.deadline) {
+          let s = new Date(g.createTime.split(" ")[0].replace(/-/g, "/"));
+          let e = new Date(g.deadline.split(" ")[0].replace(/-/g, "/"));
+          s.setHours(0,0,0,0); e.setHours(0,0,0,0);
+          if (dT >= s && dT <= e) evs.push({ label: g.status === "已結單" ? "已結單" : (ds === g.deadline.split(" ")[0] ? "今日截單" : "開團中"), g, type: "span" });
+        }
+        if (g.arrivalDate && g.arrivalDate !== "未定") {
+          let a = new Date(g.arrivalDate.split(" ")[0].replace(/-/g, "/")); a.setHours(0,0,0,0);
+          if (dT.getTime() === a.getTime()) evs.push({ label: "預計到貨", g, type: "arrive" });
+        }
+      });
+      let h = `<div class="border-l-[3px] border-[#D67D6A] pl-3 mb-3"><h3 class="font-bold text-[#5C4B43] text-base">${ds.split("-").slice(1).join("/")} 行程</h3></div>`;
+      if (evs.length === 0) {
+        h += `<div class="text-center py-6 bg-white rounded-2xl border border-dashed border-[#EFEBE6] text-[#C5BCB6] text-xs font-bold">本日無排程</div>`;
+      } else {
+        evs.forEach(({ label, g, type }) => {
+          const bg = type === "arrive" ? "bg-[#8FA382] text-white" : (g.status === "已結單" ? "bg-[#C5BCB6] text-white" : (label === "今日截單" ? "bg-[#C97A7E] text-white" : "bg-[#D29E78] text-white"));
+          h += `<div onclick="loadGroupDetail('${g.groupId}')" class="bg-white rounded-2xl p-4 shadow-sm border border-[#EFEBE6] mb-3 cursor-pointer active:scale-95 transition">
+            <div class="flex justify-between items-start mb-1.5"><span class="text-[10px] text-[#8C7F77] font-bold bg-[#FDFBF8] px-2.5 py-1 rounded-md border border-[#EFEBE6]">👑 主揪：[${esc(g.hostDoor)}] ${esc(g.hostName)}</span><span class="text-[10px] font-bold px-2 py-1 rounded-md ${bg}">${label}</span></div>
+            <h4 class="font-bold text-[#5C4B43] text-[15px]">${esc(g.groupName)}</h4>
+          </div>`;
+        });
+      }
+      document.getElementById("dayEventsContainer").innerHTML = h;
+    }
+
+    function renderRecord() {
+      const hiddenList = JSON.parse(getLS("KT_HiddenOrders") || "[]");
+      const joined = globalGroupData.filter(g => g.isMember && !hiddenList.includes(g.groupId));
+      const active = joined.filter(g => !(g.status === "已結單" && g.myUnpaid === 0 && g.myPendingCheck === 0 && g.myUnpicked === 0) && g.status !== "已刪除");
+      const history = joined.filter(g => (g.status === "已結單" && g.myUnpaid === 0 && g.myPendingCheck === 0 && g.myUnpicked === 0) || g.status === "已刪除");
+
+      const buildCard = (g, isHis) => {
+        let payStatus = "";
+        if (g.myUnpaid > 0) payStatus = `<div class="mt-3 text-[11px] font-bold px-3 py-2 rounded-xl bg-[#FDF3F3] text-[#D67D6A] border border-[#F7CAC9]">🔴 待付款 $${g.myUnpaid}（點入查看團主收款碼）</div>`;
+        else if (g.myPendingCheck > 0) payStatus = `<div class="mt-3 text-[11px] font-bold px-3 py-2 rounded-xl bg-amber-50 text-amber-600 border border-amber-200">🟡 已回報轉帳，待團主核帳</div>`;
+        else if (g.myUnpicked > 0) payStatus = `<div class="mt-3 text-[11px] font-bold px-3 py-2 rounded-xl bg-[#FDFBF8] text-[#8C7F77] border border-[#EFEBE6]">🚚 款項結清，待到貨/取貨</div>`;
+        else payStatus = `<div class="mt-3 text-[11px] font-bold px-3 py-2 rounded-xl bg-gray-50 text-gray-500 border border-gray-200">✅ 已結清並取貨</div>`;
+
+        const hideBtn = isHis ? `<button onclick="event.stopPropagation(); hideOrder('${g.groupId}')" class="absolute -top-2 -right-2 bg-white text-gray-400 w-7 h-7 rounded-full border shadow-sm text-xs"><i class="fa-solid fa-trash-can"></i></button>` : "";
+        return `<div class="relative mb-3.5"><div onclick="loadGroupDetail('${g.groupId}')" class="glass-card p-4 cursor-pointer active:scale-95 transition">
+          <div class="flex justify-between items-center"><h4 class="font-bold text-[#5C4B43]">${esc(g.groupName)}</h4><span class="text-[10px] px-2 py-0.5 rounded bg-[#FDFBF8] border border-[#EFEBE6] font-bold">${esc(g.status)}</span></div>
+          <div class="text-[10px] text-[#A69A94] mt-1.5 font-bold">👑 主揪：[${esc(g.hostDoor)}] ${esc(g.hostName)} ｜ 🚚 到貨：${esc(g.arrivalDate || "未定")}</div>
+          ${payStatus}
+        </div>${hideBtn}</div>`;
+      };
+
+      document.getElementById("lobbyList").innerHTML = `<div class="border-l-[3px] border-[#D67D6A] pl-3 mb-4"><h3 class="font-bold text-[#5C4B43]">我的跟團紀錄</h3></div>` +
+        (active.map(g => buildCard(g, false)).join("") || (history.length === 0 ? EMPTY_HTML("趕快去大廳跟團吧！") : "")) +
+        (history.length > 0 ? `<div class="bg-white border rounded-2xl mt-5 overflow-hidden"><div class="p-4 font-bold text-xs text-[#A69A94] bg-[#FDFBF8] flex justify-between cursor-pointer" onclick="togglePanel('historyPanel', this.querySelector('i'))"><span>📂 歷史紀錄 (${history.length} 筆)</span><i class="fa-solid fa-chevron-down transition-transform"></i></div><div id="historyPanel" class="hide p-4 border-t bg-gray-50/50">${history.map(g => buildCard(g, true)).join("")}</div></div>` : "");
+    }
+
+    function hideOrder(groupId) {
+      let h = JSON.parse(getLS("KT_HiddenOrders") || "[]");
+      if (!h.includes(groupId)) h.push(groupId);
+      setLS("KT_HiddenOrders", JSON.stringify(h));
+      renderRecord();
+      showToast("已隱藏紀錄", "info");
+    }
+
+    function renderHosted() {
+      const gs = globalGroupData.filter(g => g.isHost && g.status !== "已刪除");
+      let h = `<div class="border-l-[3px] border-[#D67D6A] pl-3 mb-4"><h3 class="font-bold text-[#5C4B43]">我發起的團購</h3></div>`;
+      if (gs.length === 0) {
+        document.getElementById("lobbyList").innerHTML = h + EMPTY_HTML("點右下角「＋」發起你的第一團！");
+        return;
+      }
+      gs.forEach(g => {
+        const pendingBadge = g.groupPendingCount > 0 ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-600 border border-amber-200">🟡 ${g.groupPendingCount} 筆待核帳</span>` : "";
+        h += `<div onclick="loadGroupDetail('${g.groupId}')" class="glass-card p-4 mb-3.5 cursor-pointer active:scale-95 transition">
+          <div class="flex justify-between items-start mb-1"><h4 class="font-bold text-[#5C4B43] w-3/4">${esc(g.groupName)}</h4><span class="text-[10px] font-bold px-2 py-0.5 rounded ${g.status==="已結單"?"bg-gray-200 text-gray-500":"bg-[#FDF3F3] text-[#D67D6A]"}">${esc(g.status)}</span></div>
+          <div class="text-[10px] text-[#A69A94] font-bold mb-2">累計 ${g.orderCount} 單 ($${g.totalSales}) ${pendingBadge}</div>
+          <div class="flex justify-end gap-2 border-t border-[#F6F3EF] pt-2.5">
+            <button onclick='event.stopPropagation(); shareGroupToLine(${JSON.stringify(g).replace(/'/g,"&#39;")}, "open")' class="text-[11px] bg-[#06C755] text-white px-3 py-1.5 rounded-lg font-bold shadow-sm"><i class="fa-brands fa-line mr-1"></i>分享卡片</button>
+            <button onclick="event.stopPropagation(); cloneGroup('${g.groupId}')" class="text-[11px] bg-white border border-[#EFEBE6] text-[#8C7F77] px-3 py-1.5 rounded-lg font-bold"><i class="fa-solid fa-rotate mr-1"></i>重開</button>
+            <button onclick="event.stopPropagation(); deleteGroupPrompt('${g.groupId}')" class="text-[11px] bg-white border border-[#EFEBE6] text-[#C97A7E] px-3 py-1.5 rounded-lg font-bold"><i class="fa-solid fa-trash-can"></i></button>
+          </div>
+        </div>`;
+      });
+      document.getElementById("lobbyList").innerHTML = h;
+    }
+
+    // ==================== 開團與 AI 菜單 ====================
+    function renderCreateGroupView(c = null) {
+      showView("createView");
+      document.getElementById("c_groupName").value = c ? `${c.groupName}(重開)` : "";
+      document.getElementById("c_target_amount").value = c?.targetAmount || "";
+      document.getElementById("c_auto_close").checked = c?.autoClose || false;
+      document.getElementById("c_payInfo").value = c?.paymentInfo || userProfile.paymentMethod || "LINE Pay Money 好友轉帳";
+      document.getElementById("c_payAccount").value = c?.paymentAccount || userProfile.paymentAccount || "";
+      document.getElementById("c_pickup").value = c?.pickupLocation || userProfile.pickupLocation || "";
+      currentCoverBase64 = c?.imageUrl || "";
+      if (currentCoverBase64) {
+        document.getElementById("coverPreview").src = currentCoverBase64;
+        document.getElementById("coverPreview").classList.remove("hide");
+        document.getElementById("coverUploadText").innerText = "✅ 已載入封面圖";
+      } else {
+        document.getElementById("coverPreview").classList.add("hide");
+        document.getElementById("coverUploadText").innerText = "點此上傳商品封面圖";
+      }
+      document.getElementById("c_deadline_date").value = new Date().toISOString().split("T")[0];
+      document.getElementById("c_shipping_type").value = "免運";
+      document.getElementById("c_shipping_fee").className = "hide";
+      document.getElementById("menuItemList").innerHTML = "";
+      const items = c?.items || [];
+      if (items.length > 0) items.forEach(i => addMenuItemRow(i.name, i.price));
+      else addMenuItemRow();
+    }
+
+    function addMenuItemRow(n = "", p = "") {
+      const row = document.createElement("div");
+      row.className = "flex space-x-2 items-center";
+      row.innerHTML = `<input type="text" placeholder="品名" value="${esc(n)}" class="item-name flex-1 bg-white border border-[#EFEBE6] rounded-xl p-2.5 text-sm outline-none"><input type="number" placeholder="$" value="${p}" class="item-price w-20 bg-white border border-[#EFEBE6] rounded-xl p-2.5 text-sm text-center outline-none"><button type="button" onclick="this.parentElement.remove()" class="text-red-300 px-2"><i class="fa-solid fa-xmark"></i></button>`;
+      document.getElementById("menuItemList").appendChild(row);
+    }
+
+    function processCoverUpload(event) {
+      const file = event.target.files[0]; if (!file) return;
+      document.getElementById("coverUploadText").innerText = "處理中...";
+      compressImage(file, 800, (b64) => {
+        currentCoverBase64 = b64;
+        document.getElementById("coverPreview").src = b64;
+        document.getElementById("coverPreview").classList.remove("hide");
+        document.getElementById("coverUploadText").innerText = "✅ 圖片已選取 (點此更換)";
+      });
+    }
+
+    function processAIUpload(event) {
+      const file = event.target.files[0]; if (!file) return;
+      document.getElementById("aiStatus").classList.remove("hide");
+      compressImage(file, 900, async (b64) => {
+        const res = await callAPI("recognizeMenuAI", { base64Data: b64.split(",")[1] });
+        document.getElementById("aiStatus").classList.add("hide");
+        if (res.success && res.data) {
+          if (res.data.groupName) document.getElementById("c_groupName").value = res.data.groupName;
+          document.getElementById("menuItemList").innerHTML = "";
+          (res.data.items || []).forEach(i => addMenuItemRow(i.name, i.price));
+          showToast("AI 菜單辨識完成！");
+        } else {
+          showToast(res.message || "AI 辨識失敗", "error");
+        }
+      });
+    }
+
+    async function submitNewGroup() {
+      const gName = document.getElementById("c_groupName").value.trim();
+      const dDate = document.getElementById("c_deadline_date").value;
+      const dTime = document.getElementById("c_deadline_time").value;
+      if (!gName || !dDate || !dTime) return showToast("請填寫主題與截單時間", "error");
+      let items = [];
+      document.querySelectorAll("#menuItemList > div").forEach(row => {
+        const n = row.querySelector(".item-name").value.trim();
+        const p = parseFloat(row.querySelector(".item-price").value) || 0;
+        if (n) items.push({ name: n, price: p });
+      });
+      if (items.length === 0) return showToast("請至少新增一項商品", "error");
+
+      const shipType = document.getElementById("c_shipping_type").value;
+      const shipInfo = shipType === "免運" ? "免運" : `${shipType} (總運費 $${document.getElementById("c_shipping_fee").value || 0})`;
+      const btn = document.getElementById("btnCreate");
+      btn.disabled = true; btn.innerText = "發布中...";
+
+      const payload = {
+        groupName: gName,
+        targetAmount: parseFloat(document.getElementById("c_target_amount").value) || 0,
+        deadline: `${dDate} ${dTime}`,
+        arrivalDate: document.getElementById("c_arrival_tbd").checked ? "未定" : (document.getElementById("c_arrival_date").value || "未定"),
+        paymentInfo: document.getElementById("c_payInfo").value.trim(),
+        paymentAccount: document.getElementById("c_payAccount").value.trim(),
+        paymentQrUrl: userProfile.paymentQrUrl || "",
+        pickupLocation: document.getElementById("c_pickup").value.trim(),
+        shippingInfo: shipInfo,
+        autoClose: document.getElementById("c_auto_close").checked,
+        items,
+        imageUrl: currentCoverBase64
+      };
+
+      const res = await callAPI("createGroup", payload);
+      btn.disabled = false; btn.innerText = "發布開團";
+      if (res.success) {
+        const newGroupCard = { groupId: res.groupId, groupName: gName, hostName: userProfile.nickname, hostDoor: userProfile.doorNumber, deadline: payload.deadline, shippingInfo: shipInfo, imageUrl: currentCoverBase64.startsWith("https://") ? currentCoverBase64 : "" };
+        AppSwal.fire({
+          title: "🎉 開團成功！",
+          text: "要立刻發送精美開團卡片到社區 LINE 群組嗎？",
+          icon: "success",
+          showCancelButton: true,
+          confirmButtonText: "📣 分享到 LINE 群組",
+          confirmButtonColor: "#06C755",
+          cancelButtonText: "稍後再說"
+        }).then(async (r) => {
+          if (r.isConfirmed) await shareGroupToLine(newGroupCard, "open");
+          currentTab = "hosted"; updateNavUI(); showView("lobbyView"); fetchLobbyData(true);
+        });
+      } else {
+        showToast(res.message || "開團失敗", "error");
+      }
+    }
+
+    async function cloneGroup(groupId) {
+      const res = await callAPI("getGroupDetail", { groupId });
+      if (res.success) renderCreateGroupView(res.group);
+      else showToast("讀取失敗", "error");
+    }
+
+    // ==================== 團購明細、下單與 C2C 付款 ====================
+    async function loadGroupDetail(groupId, forceHostView = null) {
+      showView("detailView");
+      document.getElementById("detailContent").innerHTML = SKELETON_HTML;
+      const res = await callAPI("getGroupDetail", { groupId });
+      if (!res.success) {
+        document.getElementById("detailContent").innerHTML = EMPTY_HTML(res.message || "找不到資料");
+        return;
+      }
+      currentDetailData = res;
+      const showHost = forceHostView !== null ? forceHostView : (res.group.isHost && currentTab === "hosted");
+      if (showHost) renderHostDashboard(res);
+      else renderMemberOrderForm(res);
+    }
+
+    function parseOrderItems(str) {
+      let map = {};
+      String(str || "").split("\n").forEach(l => {
+        const m = l.trim().match(/(.+?)x\s*(-?[\d.]+)/i);
+        if (m) {
+          const name = m[1].replace(/\[.*?\]/g, "").trim();
+          map[name] = (map[name] || 0) + parseFloat(m[2]);
+        }
+      });
+      return Object.keys(map).filter(k => map[k] !== 0).map(k => ({ name: k, qty: map[k] }));
+    }
+
+    function calcShipFee(d) {
+      const shipInfo = d.group.shippingInfo || "";
+      const m = shipInfo.match(/\$(\d+)/);
+      if (!m) return { type: "none", fee: 0 };
+      const totalShip = parseFloat(m[1]);
+      let users = new Set(), totalItems = 0;
+      d.orders.filter(o => o.orderType === "MAIN" && o.total > 0).forEach(o => {
+        users.add(o.doorNumber + "_" + o.memberName);
+        parseOrderItems(o.items).forEach(p => { if (p.qty > 0) totalItems += p.qty; });
+      });
+      if (shipInfo.includes("按人")) return { type: "person", fee: users.size > 0 ? Math.ceil(totalShip / users.size) : 0 };
+      if (shipInfo.includes("按件")) return { type: "item", fee: totalItems > 0 ? totalShip / totalItems : 0 };
+      return { type: "none", fee: 0 };
+    }
+
+    function renderMemberOrderForm(d, activeOrderId = null) {
+      const isClosed = d.group.status !== "開團中";
+      const myMain = d.orders.filter(o => o.isMine && o.orderType === "MAIN");
+      const mySubOut = d.orders.filter(o => o.isMine && o.orderType === "SUB_OUT");
+      const mySubIn = d.orders.filter(o => o.isMine && o.orderType === "SUB_IN");
+
+      let allMyQty = 0, allMyTotal = 0, mainItemsMap = {}, hasUnpaidMain = false;
+      myMain.forEach(o => {
+        allMyTotal += o.total;
+        if (o.isPaid === "未付款" && o.total > 0) hasUnpaidMain = true;
+        parseOrderItems(o.items).forEach(p => { allMyQty += p.qty; mainItemsMap[p.name] = (mainItemsMap[p.name] || 0) + p.qty; });
+      });
+
+      let groupSales = 0, groupCount = 0, itemCounts = {}, recent = [];
+      d.orders.filter(o => o.orderType === "MAIN" && o.total > 0).forEach(o => {
+        groupSales += o.total; groupCount++;
+        parseOrderItems(o.items).forEach(p => itemCounts[p.name] = (itemCounts[p.name] || 0) + p.qty);
+        recent.push(o);
+      });
+
+      const shipCalc = calcShipFee(d);
+      const myShip = allMyTotal > 0 ? (shipCalc.type === "person" ? shipCalc.fee : (shipCalc.type === "item" ? Math.ceil(shipCalc.fee * allMyQty) : 0)) : 0;
+      const grandTotal = allMyTotal + myShip;
+
+      // 進度條與跑馬燈
+      let progressHtml = d.group.targetAmount > 0
+        ? `<div class="mb-4 bg-white p-3.5 rounded-2xl border border-[#EFEBE6]"><div class="flex justify-between text-[11px] font-bold mb-1.5 text-[#8C7F77]"><span>${groupSales>=d.group.targetAmount?"✅ 已達標成團":"🚀 成團進度"}</span><span>$${groupSales} / $${d.group.targetAmount}</span></div><div class="w-full bg-[#FCFAEF] rounded-full h-2 overflow-hidden"><div class="bg-[#D67D6A] h-2" style="width:${Math.min(100, Math.round(groupSales/d.group.targetAmount*100))}%"></div></div></div>`
+        : `<div class="mb-4 text-center text-[11px] font-bold text-[#D67D6A] bg-[#FDF3F3] border border-[#F7CAC9] py-2 rounded-xl">🔥 已累積 ${groupCount} 筆訂單！</div>`;
+
+      let tickerLines = recent.slice(-3).reverse().map(o => `💬 剛剛 <b>${esc(o.doorNumber)}</b> 鄰居下單了 <b>${esc(o.items.split("\n")[0].split(" x ")[0])}</b>`);
+      if (tickerLines.length === 0) tickerLines = ["💬 成為本團第一位下單的鄰居吧！"];
+      while (tickerLines.length < 3) tickerLines.push(tickerLines[0]);
+      tickerLines.push(tickerLines[0]);
+      const tickerHtml = !isClosed ? `<div class="ticker-wrapper"><div class="ticker-move">${tickerLines.map(t => `<div class="ticker-item">${t}</div>`).join("")}</div></div>` : "";
+
+      // 我的訂單區 + C2C 付款按鈕
+      let myOrdersHtml = "";
+      if (myMain.length > 0) {
+        myOrdersHtml += `<div class="bg-[#FDFBF8] border border-[#EFEBE6] p-4 rounded-2xl mb-4 text-center">
+          <div class="text-[11px] text-[#A69A94] font-bold">您在此團應付總額</div>
+          <div class="text-3xl font-black text-[#D67D6A]">$${grandTotal}</div>
+          ${myShip > 0 ? `<div class="text-[10px] text-[#8C7F77] font-bold mt-1">🚚 含運費分攤 $${myShip}</div>` : ""}
+          ${hasUnpaidMain ? `<button onclick="openPayModal(${grandTotal})" class="mt-3 w-full bg-[#06C755] text-white font-bold py-3 rounded-xl shadow-md active:scale-95 text-xs tracking-widest"><i class="fa-solid fa-wallet mr-1"></i> 查看團主收款碼 / 回報已付款</button>` : ""}
+        </div>`;
+
+        myMain.forEach((o, idx) => {
+          const badge = o.isPaid === "已付款"
+            ? `<span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-green-50 text-green-600 border border-green-200">✅ 已付款</span>`
+            : (o.isPaid === "待核帳"
+              ? `<span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-amber-50 text-amber-600 border border-amber-200">🟡 待團主核帳</span>`
+              : `<span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-[#FDF3F3] text-[#D67D6A] border border-[#F7CAC9]">🔴 未付款</span>`);
+          const canEdit = !isClosed && o.isPaid === "未付款" && mySubOut.length === 0;
+          myOrdersHtml += `<div class="bg-white border ${o.orderId===activeOrderId?"border-[#D67D6A]":"border-[#EFEBE6]"} rounded-2xl p-4 mb-3 shadow-sm">
+            <div class="flex justify-between items-center mb-2 pb-2 border-b border-[#EFEBE6]"><span class="font-bold text-xs text-[#8C7F77]">單號 #${idx+1}</span>${badge}</div>
+            <div class="text-xs font-bold text-[#5C4B43] whitespace-pre-line bg-[#FDFBF8] p-3 rounded-xl mb-2">${esc(o.items)}</div>
+            ${o.note ? `<div class="text-[11px] text-[#A69A94] mb-2">📝 備註：${esc(o.note)}</div>` : ""}
+            <div class="flex justify-between items-center font-black text-sm mb-2"><span>小計</span><span class="text-[#D67D6A]">$${o.total}</span></div>
+            ${canEdit ? `<div class="flex gap-2"><button onclick="cancelOrder('${o.orderId}')" class="flex-1 text-xs font-bold py-2.5 rounded-xl border border-[#F7CAC9] text-[#D67D6A] bg-[#FDF3F3]">撤銷</button><button onclick="renderMemberOrderForm(currentDetailData, '${o.orderId}')" class="flex-1 text-xs font-bold py-2.5 rounded-xl bg-[#D67D6A] text-white">修改</button></div>` : ""}
+          </div>`;
+        });
+      }
+
+      // 小團主分出 / 分入區塊
+      let subHtml = "";
+      mySubIn.forEach(o => {
+        const paid = o.isPaid === "已付款";
+        subHtml += `<div class="bg-white border border-[#EFEBE6] rounded-2xl p-4 mb-3 shadow-sm">
+          <div class="flex justify-between items-center mb-2"><span class="text-xs font-bold text-[#8FA382]">🤝 鄰居分貨給你</span><span class="text-[10px] font-bold px-2 py-0.5 rounded ${paid?"bg-green-50 text-green-600":"bg-[#FDF3F3] text-[#D67D6A]"}">${paid?"✅ 已付款":"⏳ 待付"}</span></div>
+          <div class="text-xs font-bold text-[#5C4B43] mb-2">${esc(o.items)}（$${o.total}）</div>
+          <button onclick="toggleSubOrderPaid('${o.orderId}')" class="w-full text-xs font-bold py-2 rounded-xl border border-[#8FA382] ${paid?"text-[#8FA382] bg-white":"bg-[#8FA382] text-white"}">${paid?"取消已付標記":"標記已付給小團主"}</button>
+        </div>`;
+      });
+
+      if (mySubOut.length > 0) {
+        subHtml += `<div class="bg-white border border-[#EFEBE6] rounded-2xl p-4 mb-4 shadow-sm"><h4 class="text-xs font-bold text-[#8C7F77] mb-2">📦 我分出給鄰居的明細</h4>` +
+          mySubOut.map(o => {
+            const paid = o.isPaid === "已付款" || o.isPaid === "已收款";
+            return `<div class="flex justify-between items-center py-2 border-t border-[#EFEBE6] text-xs">
+              <div><div class="font-bold text-[#5C4B43]">${esc(o.items)}</div><button onclick="deleteSubOrder('${o.orderId}')" class="text-[10px] text-red-400 underline mt-0.5">刪除分單</button></div>
+              <div class="text-right"><div class="font-black text-[#D67D6A] cursor-pointer" onclick="editSubOrderAmount('${o.orderId}', ${Math.abs(o.total)})">$${Math.abs(o.total)} ✏️</div><button onclick="toggleSubOrderPaid('${o.orderId}')" class="text-[10px] font-bold px-2 py-0.5 rounded mt-1 ${paid?"bg-green-50 text-green-600":"bg-[#FDF3F3] text-[#D67D6A]"}">${paid?"✅ 已收":"⏳ 未收"}</button></div>
+            </div>`;
+          }).join("") + `</div>`;
+      }
+
+      if (!isClosed && Object.keys(mainItemsMap).length > 0) {
+        let outMap = {};
+        mySubOut.forEach(o => parseOrderItems(o.items).forEach(p => outMap[p.name] = (outMap[p.name] || 0) + p.qty));
+        let rows = Object.keys(mainItemsMap).map(name => {
+          const avail = mainItemsMap[name] - (outMap[name] || 0);
+          if (avail <= 0) return "";
+          const price = (d.group.items.find(x => x.name === name) || {}).price || 0;
+          return `<div class="flex justify-between items-center bg-[#FDFBF8] p-2.5 rounded-xl border border-[#EFEBE6] text-xs"><span class="font-bold">${esc(name)} (可分 ${avail})</span><button onclick="startTransfer('${esc(name)}', ${avail}, ${price})" class="text-[11px] border border-[#D67D6A] text-[#D67D6A] px-3 py-1 rounded-lg font-bold">分出</button></div>`;
+        }).join("");
+        if (rows) {
+          subHtml += `<div class="bg-white border border-[#EFEBE6] rounded-2xl mb-4 overflow-hidden"><div class="p-3.5 text-xs font-bold text-[#8C7F77] bg-[#FDFBF8] flex justify-between cursor-pointer" onclick="togglePanel('transferBox', this.querySelector('i'))"><span>📦 指定分出給鄰居 (小團主)</span><i class="fa-solid fa-chevron-down transition-transform"></i></div><div id="transferBox" class="hide p-3 space-y-2 border-t border-[#EFEBE6]">${rows}</div></div>`;
+        }
+      }
+
+      // 購物車
+      const targetOrder = activeOrderId ? myMain.find(o => o.orderId === activeOrderId) : null;
+      let cartMap = {};
+      if (targetOrder) parseOrderItems(targetOrder.items).forEach(p => cartMap[p.name] = p.qty);
+      const rankArr = Object.keys(itemCounts).sort((a,b) => itemCounts[b] - itemCounts[a]);
+      let menuHtml = (d.group.items || []).map((item, idx) => {
+        const rank = rankArr.indexOf(item.name);
+        const rankTag = rank === 0 ? `<span class="text-[9px] bg-red-50 text-red-500 px-1.5 py-0.5 rounded ml-1">🔥 NO.1</span>` : (rank === 1 ? `<span class="text-[9px] bg-orange-50 text-orange-500 px-1.5 py-0.5 rounded ml-1">🥈</span>` : "");
+        return `<div class="flex justify-between items-center p-3.5 bg-white border border-[#EFEBE6] rounded-2xl mb-2.5">
+          <div class="pr-3"><div class="font-bold text-sm text-[#5C4B43]">${esc(item.name)}${rankTag}</div><div class="text-sm font-black text-[#D67D6A]">$${item.price}</div></div>
+          ${isClosed ? "" : `<div class="flex items-center space-x-1 bg-[#FDFBF8] rounded-xl p-1 border border-[#EFEBE6]"><button type="button" onclick="updQty('q-${idx}',-1)" class="w-8 h-8 rounded-lg bg-white border font-bold">-</button><input type="number" id="q-${idx}" data-name="${esc(item.name)}" data-price="${item.price}" value="${cartMap[item.name] || 0}" min="0" step="any" class="cart-input w-10 text-center font-bold bg-transparent outline-none" onchange="calcTotal()"><button type="button" onclick="updQty('q-${idx}',1)" class="w-8 h-8 rounded-lg bg-[#D67D6A] text-white font-bold">+</button></div>`}
+        </div>`;
+      }).join("");
+
+      const hostSwitchBtn = d.group.isHost ? `<button onclick="renderHostDashboard(currentDetailData)" class="mb-3 w-full text-xs font-bold py-2.5 rounded-xl bg-[#FCFAEF] border border-[#F4E8C1] text-[#5C4B43]">👑 切換至團主對帳後台</button>` : "";
+      const bottomBar = !isClosed ? `<div class="fixed left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-[#EFEBE6] p-4 flex justify-between items-center z-40" style="bottom:calc(60px + env(safe-area-inset-bottom));"><div><div class="text-[10px] text-[#A69A94] font-bold">🛒 本次金額</div><div class="text-2xl font-black text-[#D67D6A]">$<span id="m_totalAmount">0</span></div></div><button onclick="confirmOrder('${d.group.groupId}', '${targetOrder ? targetOrder.orderId : ""}')" class="bg-[#D67D6A] text-white px-7 py-3 rounded-2xl font-black text-sm shadow-md active:scale-95">${targetOrder ? "更新此單" : "確認送出"}</button></div>` : "";
+
+      document.getElementById("detailContent").innerHTML = `
+        <div class="glass-card p-5 mb-44">
+          ${hostSwitchBtn}
+          <h2 class="text-xl font-black mb-3 text-[#5C4B43]">${esc(d.group.groupName)}</h2>
+          ${d.group.imageUrl ? `<img src="${d.group.imageUrl}" onclick="openImageLightbox(this.src)" class="w-full h-48 img-contain rounded-2xl border border-[#EFEBE6] mb-4 cursor-pointer">` : ""}
+          <div class="bg-[#FDFBF8] border border-[#EFEBE6] p-3.5 rounded-2xl text-[11px] space-y-1.5 mb-4 text-[#8C7F77] font-bold">
+            <div>👑 主揪：[${esc(d.group.hostDoor)}] ${esc(d.group.hostName)}</div>
+            <div>⏰ 截止：${esc(d.group.deadline)}</div>
+            <div>🚚 運費：${esc(d.group.shippingInfo)} ${d.group.pickupLocation ? `｜ 📍 領貨：${esc(d.group.pickupLocation)}` : ""}</div>
+            <div>💳 收款：${esc(d.group.paymentInfo)}</div>
+          </div>
+          ${progressHtml}${tickerHtml}${myOrdersHtml}${subHtml}
+          <div class="bg-[#FDFBF8] border border-[#EFEBE6] rounded-2xl p-4 mb-4">
+            <h3 class="font-bold text-sm text-[#5C4B43] mb-3">${targetOrder ? "✏️ 修改訂單內容" : "🛒 選購商品"}</h3>
+            ${menuHtml}
+            ${!isClosed ? `<textarea id="m_note" placeholder="訂單備註 (選填)" class="w-full border border-[#EFEBE6] rounded-xl p-3 text-sm mt-2 bg-white outline-none" rows="2">${esc(targetOrder ? targetOrder.note : "")}</textarea>` : ""}
+          </div>
+          <button onclick="switchTab(currentTab)" class="w-full text-[#A69A94] font-bold py-3.5 border border-[#EFEBE6] rounded-xl bg-[#FDFBF8]">返回大廳</button>
+        </div>${bottomBar}`;
+      calcTotal();
+    }
+
+    function updQty(id, delta) { const el = document.getElementById(id); el.value = Math.max(0, (parseFloat(el.value) || 0) + delta); calcTotal(); }
+    function calcTotal() {
+      let t = 0;
+      document.querySelectorAll(".cart-input").forEach(inp => t += (parseFloat(inp.value) || 0) * (parseFloat(inp.dataset.price) || 0));
+      const el = document.getElementById("m_totalAmount");
+      if (el) el.innerText = Math.round(t);
+    }
+
+    async function confirmOrder(groupId, updateOrderId) {
+      let arr = [], total = 0;
+      document.querySelectorAll(".cart-input").forEach(inp => {
+        const q = parseFloat(inp.value) || 0;
+        if (q > 0) { arr.push(`${inp.dataset.name} x ${q}`); total += q * parseFloat(inp.dataset.price); }
+      });
+      const note = (document.getElementById("m_note") || {}).value || "";
+      if (arr.length === 0) return showToast("請至少選擇一項商品", "error");
+
+      const confirm = await AppSwal.fire({
+        title: updateOrderId ? "確認更新訂單？" : "確認送出訂單？",
+        html: `${arr.map(esc).join("<br>")}<br><br><b>小計：$${Math.round(total)}</b>`,
+        icon: "info", showCancelButton: true, confirmButtonText: "確認", cancelButtonText: "取消"
+      });
+      if (!confirm.isConfirmed) return;
+
+      document.getElementById("detailContent").innerHTML = `<div class="flex justify-center py-20"><div class="loader"></div></div>`;
+      const res = await callAPI("submitOrder", { groupId, items: arr.join("\n"), total: Math.round(total), note, updateOrderId: updateOrderId || null });
+      if (res.success) { showToast("下單成功！"); loadGroupDetail(groupId, false); fetchLobbyData(false); }
+      else { showToast(res.message || "下單失敗", "error"); loadGroupDetail(groupId, false); }
+    }
+
+    async function cancelOrder(orderId) {
+      const r = await AppSwal.fire({ title: "確定撤銷這筆訂單嗎？", icon: "warning", showCancelButton: true, confirmButtonText: "撤銷", cancelButtonText: "取消" });
+      if (!r.isConfirmed) return;
+      const res = await callAPI("cancelOrder", { orderId });
+      if (res.success) { showToast("已撤銷訂單", "info"); loadGroupDetail(currentDetailData.group.groupId, false); fetchLobbyData(false); }
+      else showToast(res.message, "error");
+    }
+
+    // ==================== C2C 付款視窗 ====================
+    function openPayModal(amount) {
+      const g = currentDetailData.group;
+      payModalGroupId = g.groupId;
+      document.getElementById("payModalHost").innerText = `收款團主：[${g.hostDoor}] ${g.hostName}`;
+      document.getElementById("payModalAmount").innerText = `$${amount}`;
+      let html = `<div class="bg-[#FCFAEF] border border-[#F4E8C1] rounded-xl p-3 font-bold text-[#5C4B43]">💳 收款方式：${esc(g.paymentInfo)}</div>`;
+      if (g.paymentAccount) {
+        html += `<div class="bg-white border border-[#EFEBE6] rounded-xl p-3 flex justify-between items-center"><span class="font-bold text-[#5C4B43] break-all">${esc(g.paymentAccount)}</span><button onclick="navigator.clipboard.writeText('${esc(g.paymentAccount)}'); showToast('帳號已複製')" class="shrink-0 ml-2 bg-[#D67D6A] text-white px-2.5 py-1.5 rounded-lg font-bold">複製</button></div>`;
+      }
+      if (g.paymentQrUrl) {
+        html += `<div class="text-center bg-white border border-[#EFEBE6] rounded-xl p-3"><img src="${g.paymentQrUrl}" onclick="openImageLightbox(this.src)" class="w-44 h-44 mx-auto object-contain cursor-pointer"><p class="text-[10px] text-[#A69A94] mt-1 font-bold">點圖放大，可截圖於 LINE Pay Money 掃碼轉帳</p></div>`;
+      }
+      document.getElementById("payModalDetails").innerHTML = html;
+      document.getElementById("payReportNote").value = "";
+      document.getElementById("payModal").classList.remove("hide");
+    }
+
+    async function submitPaymentReport() {
+      const note = document.getElementById("payReportNote").value.trim() || "LINE Pay Money 已轉帳";
+      const btn = document.getElementById("btnReportPay");
+      btn.disabled = true; btn.innerText = "回報中...";
+      const res = await callAPI("reportPayment", { groupId: payModalGroupId, paidNote: note });
+      btn.disabled = false; btn.innerText = "我已完成轉帳（通知團主核帳）";
+      if (res.success) {
+        document.getElementById("payModal").classList.add("hide");
+        showToast("已回報付款，待團主核帳！");
+        loadGroupDetail(payModalGroupId, false);
+        fetchLobbyData(false);
+      } else {
+        showToast(res.message || "回報失敗", "error");
+      }
+    }
+
+    // ==================== 小團主分貨操作 ====================
+    async function startTransfer(itemName, maxQty, price) {
+      const { value: qty } = await AppSwal.fire({ title: `分出【${itemName}】`, input: "number", inputLabel: `可分出上限：${maxQty}`, inputValue: 1, showCancelButton: true });
+      if (!qty || parseFloat(qty) <= 0 || parseFloat(qty) > maxQty) return;
+      const { value: toDoor } = await AppSwal.fire({ title: "要分給哪一戶？", input: "text", inputPlaceholder: "輸入對方戶號 (例：D25)", showCancelButton: true });
+      if (!toDoor) return;
+      const res = await callAPI("processTransfer", { groupId: currentDetailData.group.groupId, itemName, price, transferQty: parseFloat(qty), toDoor });
+      if (res.success) { showToast("分單成功！"); loadGroupDetail(currentDetailData.group.groupId, false); }
+    }
+
+    async function deleteSubOrder(orderId) {
+      const r = await AppSwal.fire({ title: "確定刪除這筆分單？", icon: "warning", showCancelButton: true });
+      if (!r.isConfirmed) return;
+      const res = await callAPI("deleteSubOrder", { orderId });
+      if (res.success) { showToast("分單已刪除", "info"); loadGroupDetail(currentDetailData.group.groupId, false); }
+    }
+
+    async function editSubOrderAmount(orderId, currentAmt) {
+      const { value: v } = await AppSwal.fire({ title: "修改分單金額", input: "number", inputValue: currentAmt, showCancelButton: true });
+      if (v === undefined || v === "") return;
+      const res = await callAPI("adjustSubOrderAmount", { orderId, newTotal: parseFloat(v) });
+      if (res.success) { showToast("金額已更新"); loadGroupDetail(currentDetailData.group.groupId, false); }
+    }
+
+    async function toggleSubOrderPaid(orderId) {
+      const res = await callAPI("toggleSubOrderPaid", { orderId });
+      if (res.success) { showToast("收付款狀態已更新"); loadGroupDetail(currentDetailData.group.groupId, false); }
+    }
+
+    // ==================== 團主對帳理貨後台 ====================
+    function renderHostDashboard(d) {
+      const isC = d.group.status === "已結單";
+      const shipCalc = calcShipFee(d);
+      const mainOrders = d.orders.filter(o => o.orderType === "MAIN");
+
+      let iA = {}, totalGross = 0, unpaidCnt = 0, pendingCnt = 0, unpickedCnt = 0, uM = [];
+      let neighborText = "【依戶號分裝單】\n", personAssigned = {};
+
+      let cardsHtml = mainOrders.map(o => {
+        totalGross += o.total;
+        let qty = 0;
+        parseOrderItems(o.items).forEach(p => { iA[p.name] = (iA[p.name] || 0) + p.qty; qty += p.qty; });
+        let shipFee = 0;
+        if (shipCalc.type === "person") {
+          const pk = o.doorNumber + "_" + o.memberName;
+          if (!personAssigned[pk]) { shipFee = shipCalc.fee; personAssigned[pk] = true; }
+        } else if (shipCalc.type === "item") shipFee = Math.ceil(shipCalc.fee * qty);
+        const finalAmt = o.total + shipFee;
+
+        if (o.isPaid === "未付款") { unpaidCnt++; uM.push(`[${o.doorNumber}] ${o.memberName} ($${finalAmt})`); }
+        else if (o.isPaid === "待核帳") { pendingCnt++; }
+        if (o.isPickedUp !== "已取貨") unpickedCnt++;
+        neighborText += `[${o.doorNumber}] ${o.memberName}：\n${o.items}\n---------\n`;
+
+        const payCls = o.isPaid === "已付款" ? "bg-[#FDFBF8] text-[#A69A94] border-[#EFEBE6]" : (o.isPaid === "待核帳" ? "bg-amber-500 text-white border-transparent shadow-md" : "bg-[#D67D6A] text-white border-transparent shadow-md");
+        const payLabel = o.isPaid === "已付款" ? "✅ 已收款" : (o.isPaid === "待核帳" ? "🟡 確認核帳" : "🔴 待收款");
+        const nextPaid = o.isPaid === "已付款" ? "未付款" : "已付款";
+        const pickCls = o.isPickedUp === "已取貨" ? "bg-[#FDFBF8] text-[#A69A94] border-[#EFEBE6]" : "bg-[#8FA382] text-white border-transparent shadow-md";
+        const nextPick = o.isPickedUp === "已取貨" ? "未取貨" : "已取貨";
+
+        return `<div class="order-card p-4 border border-[#EFEBE6] rounded-2xl bg-white mb-3 shadow-sm" data-paid="${o.isPaid}" data-picked="${o.isPickedUp}" data-search="${esc(o.doorNumber)} ${esc(o.memberName)}">
+          <div class="flex justify-between items-center mb-2 pb-2 border-b border-[#EFEBE6]">
+            <h4 class="font-bold text-sm text-[#5C4B43]">[${esc(o.doorNumber)}] ${esc(o.memberName)}</h4>
+            <span class="font-black text-[#D67D6A] cursor-pointer" onclick="editOrderAmount('${o.orderId}', ${o.total})">$${finalAmt} <i class="fa-solid fa-pen text-[10px] text-[#A69A94]"></i></span>
+          </div>
+          <div class="text-xs text-[#5C4B43] whitespace-pre-line bg-[#FCFAEF] p-3 rounded-xl mb-2 font-bold">${esc(o.items)}</div>
+          ${o.note ? `<div class="text-[11px] text-[#D67D6A] mb-1">📝 備註：${esc(o.note)}</div>` : ""}
+          ${o.paidNote ? `<div class="text-[11px] text-amber-600 font-bold mb-2 bg-amber-50 p-2 rounded-lg">💬 團員回報：${esc(o.paidNote)}</div>` : ""}
+          <div class="flex gap-2 mt-2">
+            <button onclick="toggleHostStatus('${o.orderId}', '${nextPaid}', 'payment')" class="flex-1 text-xs py-2.5 rounded-xl font-bold border ${payCls}">${payLabel}</button>
+            <button onclick="toggleHostStatus('${o.orderId}', '${nextPick}', 'pickup')" class="flex-1 text-xs py-2.5 rounded-xl font-bold border ${pickCls}">${o.isPickedUp==="已取貨"?"📦 已給貨":"📦 待給貨"}</button>
+          </div>
+        </div>`;
+      }).join("");
+
+      const summaryHtml = Object.keys(iA).map(k => `<div class="flex justify-between text-xs py-1.5 border-b border-[#EFEBE6] last:border-0"><span class="font-bold">${esc(k)}</span><b class="text-[#D67D6A]">x ${iA[k]}</b></div>`).join("") || "尚無訂單";
+      const buyListText = "【叫貨單-總量】\n" + Object.keys(iA).map(k => `${k} x${iA[k]}`).join("\n");
+      const remText = uM.length ? `【付款提醒：${d.group.groupName}】\n未付款名單：\n${uM.join("\n")}` : "全數結清！";
+
+      document.getElementById("detailContent").innerHTML = `
+        <div class="glass-card p-5 mb-24">
+          <button onclick="renderMemberOrderForm(currentDetailData)" class="mb-3 w-full text-xs font-bold py-2 rounded-xl bg-[#FDFBF8] border border-[#EFEBE6] text-[#8C7F77]">🛒 切換成團員下單視角（幫自己加單）</button>
+          <div class="flex justify-between items-start mb-3">
+            <div><span class="text-[10px] bg-[#FDFBF8] border px-2 py-0.5 rounded font-bold text-[#8C7F77]">👑 團主後台</span><h2 class="text-lg font-black text-[#5C4B43] mt-1">${esc(d.group.groupName)}</h2></div>
+            ${isC ? `<span class="text-[10px] bg-gray-200 text-gray-500 px-2.5 py-1 rounded font-bold">已結單</span>` : `<button onclick="closeGroup('${d.group.groupId}')" class="text-xs border border-[#D67D6A] text-[#D67D6A] px-3 py-1 rounded-full font-bold">🔒 結單</button>`}
+          </div>
+          <div class="grid grid-cols-2 gap-2 mb-4">
+            <button onclick='shareGroupToLine(currentDetailData.group, "open")' class="text-xs bg-[#06C755] text-white py-2.5 rounded-xl font-bold shadow-sm"><i class="fa-brands fa-line mr-1"></i>發開團卡片</button>
+            <button onclick='shareGroupToLine(currentDetailData.group, "arrival")' class="text-xs bg-[#8FA382] text-white py-2.5 rounded-xl font-bold shadow-sm"><i class="fa-solid fa-truck mr-1"></i>發到貨卡片</button>
+          </div>
+          <div class="flex gap-2 mb-4">
+            <button onclick="openEditModal()" class="flex-1 text-xs bg-white border border-[#EFEBE6] py-2 rounded-xl font-bold text-[#8C7F77]">⚙️ 修改開團設定</button>
+            <button onclick="deleteGroupPrompt('${d.group.groupId}')" class="text-xs bg-white border border-[#EFEBE6] px-4 py-2 rounded-xl font-bold text-[#C97A7E]">刪除團購</button>
+          </div>
+          <div class="bg-[#FDFBF8] border border-[#EFEBE6] p-4 rounded-2xl mb-4">
+            <div class="flex justify-between items-center mb-2"><span class="text-xs font-bold">📋 廠商叫貨單 (總額 $${totalGross})</span><div class="flex gap-1.5"><button onclick="openTextModal(\`${esc(buyListText)}\`,'廠商叫貨單(總量)')" class="text-[10px] bg-white border border-[#D67D6A] text-[#D67D6A] px-2 py-1 rounded font-bold">總量</button><button onclick="openTextModal(\`${esc(neighborText)}\`,'分裝單(依戶號)')" class="text-[10px] bg-white border border-[#D67D6A] text-[#D67D6A] px-2 py-1 rounded font-bold">依戶號</button></div></div>
+            ${summaryHtml}
+            <div class="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-[#EFEBE6]">
+              <button onclick="openTextModal(\`${esc(remText)}\`,'💰 催款文案')" class="text-[11px] bg-white border py-2.5 rounded-xl font-bold text-[#8C7F77]">💰 催款文案</button>
+              <button onclick="exportExcel()" class="text-[11px] bg-[#EEF2E8] border border-[#D3DBCC] py-2.5 rounded-xl font-bold text-[#68785A]">📥 匯出 CSV</button>
+            </div>
+          </div>
+          <input type="text" id="searchHostOrders" onkeyup="applyHostFilters()" placeholder="🔍 搜尋戶號或稱呼" class="w-full bg-[#FCFAEF] border border-[#EFEBE6] rounded-xl px-4 py-2.5 text-sm mb-3 outline-none">
+          <button onclick="batchPickUp()" class="w-full mb-3 text-xs bg-[#8FA382] text-white py-3 rounded-xl font-bold shadow-sm">🚚 一鍵全數標記已給貨</button>
+          <div class="grid grid-cols-4 gap-1 bg-[#FDFBF8] p-1 rounded-xl border border-[#EFEBE6] mb-4 text-[11px] font-bold">
+            <button onclick="filterOrders('all',this)" class="filter-btn py-2 rounded-lg bg-white text-[#D67D6A] shadow-sm">全部(${mainOrders.length})</button>
+            <button onclick="filterOrders('pending',this)" class="filter-btn py-2 rounded-lg text-[#A69A94]">核帳(${pendingCnt})</button>
+            <button onclick="filterOrders('unpaid',this)" class="filter-btn py-2 rounded-lg text-[#A69A94]">未付(${unpaidCnt})</button>
+            <button onclick="filterOrders('unpicked',this)" class="filter-btn py-2 rounded-lg text-[#A69A94]">待給(${unpickedCnt})</button>
+          </div>
+          ${cardsHtml || EMPTY_HTML("目前還沒有鄰居下單")}
+          <button onclick="switchTab('hosted')" class="w-full py-3.5 text-[#8C7F77] bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl mt-4 font-bold">返回列表</button>
+        </div>`;
+    }
+
+    async function toggleHostStatus(orderId, nextStatus, type) {
+      const res = await callAPI("toggleOrderStatus", { groupId: currentDetailData.group.groupId, orderId, nextStatus, type });
+      if (res.success) { loadGroupDetail(currentDetailData.group.groupId, true); fetchLobbyData(false); }
+    }
+
+    async function editOrderAmount(orderId, currentAmt) {
+      const { value: v } = await AppSwal.fire({ title: "修改訂單金額 (不含運費)", input: "number", inputValue: currentAmt, showCancelButton: true });
+      if (v === undefined || v === "") return;
+      const res = await callAPI("adjustOrderAmount", { groupId: currentDetailData.group.groupId, orderId, newTotal: parseFloat(v) });
+      if (res.success) { showToast("金額已更新"); loadGroupDetail(currentDetailData.group.groupId, true); }
+    }
+
+    async function batchPickUp() {
+      const r = await AppSwal.fire({ title: "確定全數標記為已給貨？", icon: "question", showCancelButton: true });
+      if (!r.isConfirmed) return;
+      const res = await callAPI("batchPickUp", { groupId: currentDetailData.group.groupId });
+      if (res.success) { showToast(`已完成 ${res.count} 筆給貨`); loadGroupDetail(currentDetailData.group.groupId, true); }
+    }
+
+    async function closeGroup(groupId) {
+      const r = await AppSwal.fire({ title: "確定強制結單？", icon: "warning", showCancelButton: true });
+      if (!r.isConfirmed) return;
+      const res = await callAPI("closeGroup", { groupId });
+      if (res.success) { showToast("已結單"); loadGroupDetail(groupId, true); fetchLobbyData(false); }
+    }
+
+    async function deleteGroupPrompt(groupId) {
+      const r = await AppSwal.fire({ title: "確定刪除此團？", icon: "warning", showCancelButton: true });
+      if (!r.isConfirmed) return;
+      const res = await callAPI("deleteGroup", { groupId });
+      if (res.success) { showToast("已刪除", "info"); switchTab("hosted"); fetchLobbyData(true); }
+    }
+
+    function filterOrders(type, btn) {
+      currentFilterType = type;
+      document.querySelectorAll(".filter-btn").forEach(b => { b.className = "filter-btn py-2 rounded-lg text-[#A69A94]"; });
+      btn.className = "filter-btn py-2 rounded-lg bg-white text-[#D67D6A] shadow-sm";
+      applyHostFilters();
+    }
+
+    function applyHostFilters() {
+      const kw = (document.getElementById("searchHostOrders")?.value || "").toLowerCase();
+      document.querySelectorAll(".order-card").forEach(card => {
+        const okSearch = card.dataset.search.toLowerCase().includes(kw);
+        let okTab = true;
+        if (currentFilterType === "pending") okTab = card.dataset.paid === "待核帳";
+        else if (currentFilterType === "unpaid") okTab = card.dataset.paid === "未付款";
+        else if (currentFilterType === "unpicked") okTab = card.dataset.picked !== "已取貨";
+        card.classList.toggle("hide", !(okSearch && okTab));
+      });
+    }
+
+    function openEditModal() {
+      const g = currentDetailData.group;
+      const pts = (g.deadline || "").split(" ");
+      document.getElementById("e_deadline_date").value = pts[0] || "";
+      document.getElementById("e_deadline_time").value = pts[1] || "17:00";
+      const isTbd = !g.arrivalDate || g.arrivalDate === "未定";
+      document.getElementById("e_arrival_tbd").checked = isTbd;
+      document.getElementById("e_arrival_date").disabled = isTbd;
+      document.getElementById("e_arrival_date").value = isTbd ? "" : g.arrivalDate.split(" ")[0];
+      const ship = g.shippingInfo || "免運";
+      const feeMatch = ship.match(/\$(\d+)/);
+      document.getElementById("e_shipping_type").value = ship.includes("按人") ? "按人分攤" : (ship.includes("按件") ? "按件分攤" : "免運");
+      document.getElementById("e_shipping_fee").value = feeMatch ? feeMatch[1] : "";
+      document.getElementById("e_shipping_fee").className = ship === "免運" ? "hide" : "w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 mt-2 text-sm";
+      document.getElementById("e_payInfo").value = g.paymentInfo || "";
+      document.getElementById("e_payAccount").value = g.paymentAccount || "";
+      document.getElementById("e_pickup").value = g.pickupLocation || "";
+      document.getElementById("e_menuItemList").innerHTML = "";
+      (g.items || []).forEach(i => addEditMenuItemRow(i.name, i.price));
+      document.getElementById("editSettingsModal").classList.remove("hide");
+    }
+
+    function addEditMenuItemRow(n = "", p = "") {
+      const row = document.createElement("div");
+      row.className = "flex space-x-2 items-center";
+      row.innerHTML = `<input type="text" value="${esc(n)}" class="edit-item-name flex-1 bg-white border rounded-xl p-2 text-xs"><input type="number" value="${p}" class="edit-item-price w-16 bg-white border rounded-xl p-2 text-xs text-center"><button type="button" onclick="this.parentElement.remove()" class="text-red-300 px-1"><i class="fa-solid fa-xmark"></i></button>`;
+      document.getElementById("e_menuItemList").appendChild(row);
+    }
+
+    async function saveEditSettings() {
+      let items = [];
+      document.querySelectorAll("#e_menuItemList > div").forEach(r => {
+        const n = r.querySelector(".edit-item-name").value.trim();
+        const p = parseFloat(r.querySelector(".edit-item-price").value) || 0;
+        if (n) items.push({ name: n, price: p });
+      });
+      const st = document.getElementById("e_shipping_type").value;
+      const res = await callAPI("updateGroupSettings", {
+        groupId: currentDetailData.group.groupId,
+        deadline: `${document.getElementById("e_deadline_date").value} ${document.getElementById("e_deadline_time").value}`,
+        arrivalDate: document.getElementById("e_arrival_tbd").checked ? "未定" : document.getElementById("e_arrival_date").value,
+        shippingInfo: st === "免運" ? "免運" : `${st} (總運費 $${document.getElementById("e_shipping_fee").value || 0})`,
+        paymentInfo: document.getElementById("e_payInfo").value.trim(),
+        paymentAccount: document.getElementById("e_payAccount").value.trim(),
+        pickupLocation: document.getElementById("e_pickup").value.trim(),
+        items
+      });
+      if (res.success) {
+        document.getElementById("editSettingsModal").classList.add("hide");
+        showToast("設定已更新");
+        loadGroupDetail(currentDetailData.group.groupId, true);
+      }
+    }
+
+    function exportExcel() {
+      const d = currentDetailData; if (!d) return;
+      const itemNames = (d.group.items || []).map(i => i.name);
+      let csv = "\uFEFF" + ["戶號", "訂購人", ...itemNames, "應繳總額", "付款狀態", "付款回報", "備註"].map(v => `"${v}"`).join(",") + "\n";
+      d.orders.filter(o => o.orderType === "MAIN").forEach(o => {
+        const m = {}; parseOrderItems(o.items).forEach(p => m[p.name] = p.qty);
+        const row = [o.doorNumber, o.memberName, ...itemNames.map(n => m[n] || ""), o.total, o.isPaid, o.paidNote || "", o.note || ""];
+        csv += row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",") + "\n";
+      });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      link.download = `${d.group.groupName}_對帳報表.csv`;
+      link.click();
+    }
+  </script>
+</body>
+</html>
