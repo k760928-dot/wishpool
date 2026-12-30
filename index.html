@@ -141,8 +141,8 @@
         </div>
         <div>
           <label class="block text-[10px] font-bold text-[#8C7F77] mb-1"><i class="fa-brands fa-line text-[#06C755] mr-1"></i>我的 LINE 個人連結（選填，有填可一鍵直開）</label>
-          <input type="text" id="p_lineUrl" placeholder="https://line.me/ti/p/..." class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-3 text-xs font-bold outline-none">
-          <p class="text-[10px] text-[#8C7D74] mt-1.5 leading-relaxed bg-[#F4FBF6] border border-[#CBEAD5] rounded-lg p-2">💡 <b>建議貼「個人連結」</b>（沒開 ID 搜尋也能直接打開）：<br>LINE 首頁 → 右上加好友 → 行動條碼 → 我的行動條碼 → <b>複製連結</b></p>
+          <input type="text" id="p_lineUrl" placeholder="https://line.me/ti/p/...（不含 ~ 的個人連結）" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-3 text-xs font-bold outline-none">
+          <p class="text-[10px] text-[#8C7D74] mt-1.5 leading-relaxed bg-[#F4FBF6] border border-[#CBEAD5] rounded-lg p-2">💡 <b>僅限貼「個人連結」</b>（勿填 LINE ID，沒開搜尋也能直接打開）：<br>LINE 首頁 → 右上加好友 → 行動條碼 → 我的行動條碼 → <b>複製連結</b></p>
         </div>
         <button id="btnSaveProfile" onclick="saveProfile()" class="w-full fab-btn text-white font-bold py-3.5 rounded-xl tracking-widest mt-1">完成綁定</button>
       </div>
@@ -490,6 +490,9 @@
       const nick = document.getElementById("p_nickname").value.trim();
       const lineUrl = document.getElementById("p_lineUrl").value.trim();
       if (!door || !nick) return showToast("請填寫戶號與稱呼", "error");
+      if (lineUrl && (!/^https?:\/\/line\.me\/ti\/p\//i.test(lineUrl) || lineUrl.includes("~"))) {
+        return showToast("請貼上「行動條碼 → 複製連結」的網址（勿填 LINE ID）", "error");
+      }
       const btn = document.getElementById("btnSaveProfile");
       btn.disabled = true; btn.innerText = "儲存中...";
       const res = await callAPI("saveProfile", {
