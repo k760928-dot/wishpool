@@ -244,7 +244,7 @@
   </nav>
 
   <script>
-    // ==================== ⚠️ 上線前只需修改這 2 行 ====================
+     // ==================== ⚠️ 上線前只需修改這 2 行 ====================
     const LIFF_ID = "2013493495-rTPyW9AS"; // 例：2001234567-AbCdEfGh
     const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwhp_ONZ-g-o_gWk332w1v0iM49dqxjEzPg39fIGbYucO0iYFQXbFkkSN0U4cPTSt9q/exec"; // 例：https://script.google.com/macros/s/xxxx/exec
     // ===================================================================
@@ -281,7 +281,18 @@
       });
       const data = await res.json();
       if (!data.success && data.code === "AUTH_ERROR") {
-        AppSwal.fire("LINE 憑證過期", "請重新整理頁面以更新登入狀態", "warning").then(() => location.reload());
+        // 避免無限重新整理迴圈：LINE ID Token 有效期限為 1 小時，自動登出並重新取得新憑證
+        const retried = sessionStorage.getItem("WP_AUTH_RETRIED");
+        if (!retried && typeof liff !== "undefined" && liff.isLoggedIn()) {
+          sessionStorage.setItem("WP_AUTH_RETRIED", "1");
+          liff.logout();
+          liff.login({ redirectUri: window.location.href });
+          return { success: false, code: "RELOGGING", message: "正在自動更新 LINE 登入..." };
+        }
+        sessionStorage.removeItem("WP_AUTH_RETRIED");
+        AppSwal.fire("LINE 驗證失敗", data.message || "請從 LINE 重新開啟連結，並確認後端 LINE_LOGIN_CHANNEL_ID 正確", "warning");
+      } else if (data.success) {
+        sessionStorage.removeItem("WP_AUTH_RETRIED");
       }
       return data;
     }
