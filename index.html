@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=5.0,user-scalable=yes">
   <title>美少女許願池｜LINE 智慧開團 v6.0</title>
   <meta name="theme-color" content="#FDFBF8">
+  <link rel="icon" type="image/png" href="./icon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon.png">
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -54,12 +56,8 @@
         <div class="text-[11px] text-[#A69A94] font-bold">本次應付總額 (含運費)</div>
         <div id="payModalAmount" class="text-3xl font-black text-[#D67D6A] mt-1">$0</div>
       </div>
-      <div id="payModalDetails" class="space-y-3 mb-5 text-xs"></div>
-      <div class="border-t border-[#EFEBE6] pt-4">
-        <label class="block text-[11px] font-bold text-[#8C7F77] mb-1.5">轉帳完成後請回報（方便團主快速對帳）</label>
-        <input type="text" id="payReportNote" placeholder="例：LINE Pay Money 已轉 / 帳號後五碼 12345" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-3 text-sm outline-none focus:border-[#06C755] mb-3">
-        <button id="btnReportPay" onclick="submitPaymentReport()" class="w-full bg-[#06C755] text-white font-bold py-3.5 rounded-xl shadow-md active:scale-95 tracking-widest"><i class="fa-solid fa-check-double mr-1"></i> 我已完成轉帳（通知團主核帳）</button>
-      </div>
+      <div id="payModalDetails" class="space-y-3 mb-4 text-xs"></div>
+      <p class="text-[11px] text-center text-[#A69A94] font-bold bg-[#FDFBF8] p-2.5 rounded-xl border border-[#EFEBE6]">轉完帳不用回報，團主收到後會直接幫您勾選已收款 ✅</p>
     </div>
   </div>
 
@@ -109,6 +107,10 @@
             <img id="p_qrPreview" class="hide mt-2 mx-auto w-36 h-36 object-contain rounded-xl border border-[#EFEBE6] bg-white p-1">
           </div>
           <div>
+            <label class="block text-[10px] font-bold text-[#8C7F77] mb-1">我的 LINE ID 或加好友連結 (讓團員一鍵跳轉聊天室轉帳)</label>
+            <input type="text" id="p_lineUrl" placeholder="例：abc1234 或 https://line.me/ti/p/..." class="w-full bg-white border border-[#EFEBE6] rounded-xl p-2.5 text-xs outline-none focus:border-[#06C755]">
+          </div>
+          <div>
             <label class="block text-[10px] font-bold text-[#8C7F77] mb-1">預設領貨地點</label>
             <input type="text" id="p_pickup" placeholder="例：E16 門口自取 / 管理室寄放" class="w-full bg-white border border-[#EFEBE6] rounded-xl p-2.5 text-xs outline-none focus:border-[#D67D6A]">
           </div>
@@ -139,74 +141,68 @@
 
     <div id="lobbyView" class="hide"><div id="lobbyList" class="min-h-[300px] pb-6"></div></div>
 
-    <!-- 開團頁 -->
+    <!-- 開團頁 (10 秒極簡版) -->
     <div id="createView" class="glass-card p-6 hide">
-      <div class="flex justify-between items-center mb-5 border-b pb-3">
-        <h2 class="text-lg font-bold tracking-widest"><i class="fa-solid fa-pen-to-square text-[#D67D6A] mr-2"></i>發起新團購</h2>
+      <div class="flex justify-between items-center mb-4 border-b pb-3">
+        <h2 class="text-lg font-bold tracking-widest"><i class="fa-solid fa-wand-magic-sparkles text-[#D67D6A] mr-2"></i>快速開團</h2>
         <button onclick="switchTab('calendar')" class="w-8 h-8 bg-gray-50 text-gray-400 rounded-full"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="space-y-4">
-        <input type="text" id="c_groupName" placeholder="團購主題 (例：新竹福源花生醬)" class="w-full bg-white border border-[#EFEBE6] rounded-xl p-3 outline-none focus:border-[#D67D6A]">
-        <div>
-          <div class="relative mt-1">
-            <input type="file" accept="image/*" onchange="processCoverUpload(event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
-            <div class="bg-white border border-[#EFEBE6] text-xs font-bold py-3 rounded-xl flex justify-center gap-2"><i class="fa-solid fa-image text-[#D67D6A]"></i><span id="coverUploadText">點此上傳商品封面圖</span></div>
-          </div>
-          <img id="coverPreview" class="hide mt-3 rounded-xl border border-[#EFEBE6] w-full h-48 img-contain shadow-sm">
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold text-gray-500 mb-1.5 ml-1">⏰ 截單時間</label>
-          <div class="flex space-x-2">
-            <input type="date" id="c_deadline_date" class="w-3/5 bg-white border border-[#EFEBE6] rounded-lg p-2.5 text-sm outline-none focus:border-[#D67D6A]">
-            <input type="time" id="c_deadline_time" value="17:00" class="w-2/5 bg-white border border-[#EFEBE6] rounded-lg p-2.5 text-sm outline-none focus:border-[#D67D6A]">
-          </div>
-        </div>
-        <div>
-          <div class="flex justify-between items-center mb-1">
-            <label class="text-xs font-bold text-gray-500 ml-1">🚚 預計到貨</label>
-            <label class="text-xs cursor-pointer text-gray-500 font-bold"><input type="checkbox" id="c_arrival_tbd" class="accent-[#D67D6A] mr-1" onchange="document.getElementById('c_arrival_date').disabled=this.checked; if(this.checked)document.getElementById('c_arrival_date').value='';"> 未定</label>
-          </div>
-          <input type="date" id="c_arrival_date" class="w-full bg-white border border-[#EFEBE6] rounded-lg p-2.5 text-sm outline-none focus:border-[#D67D6A] disabled:opacity-40">
-        </div>
-        <div>
-          <select id="c_shipping_type" onchange="document.getElementById('c_shipping_fee').className=this.value==='免運'?'hide':'w-full bg-white border border-[#EFEBE6] rounded-lg p-2.5 mt-2 outline-none focus:border-[#D67D6A]'" class="w-full bg-white border border-[#EFEBE6] rounded-lg p-2.5 outline-none focus:border-[#D67D6A]">
-            <option value="免運">免運</option>
-            <option value="按人分攤">按人分攤</option>
-            <option value="按件分攤">按件分攤</option>
-          </select>
-          <input type="number" id="c_shipping_fee" placeholder="總運費金額" class="hide">
-        </div>
-        <div class="bg-[#FDFBF8] p-4 rounded-xl border border-[#EFEBE6] space-y-2.5">
-          <div class="flex justify-between items-center">
-            <h4 class="text-xs font-bold text-gray-500"><i class="fa-solid fa-wallet text-[#06C755] mr-1"></i> 本團收款與領貨 (自動帶入您的設定)</h4>
-            <button type="button" onclick="openProfileModal()" class="text-[10px] text-[#D67D6A] font-bold underline">改預設</button>
-          </div>
-          <input type="text" id="c_payInfo" placeholder="收款方式 (例：LINE Pay Money 好友轉帳)" class="w-full bg-white border border-[#EFEBE6] rounded-lg p-2.5 text-xs outline-none">
-          <input type="text" id="c_payAccount" placeholder="收款帳號 (代碼387 / 銀行帳號，選填)" class="w-full bg-white border border-[#EFEBE6] rounded-lg p-2.5 text-xs outline-none">
-          <input type="text" id="c_pickup" placeholder="領貨地點 (例：E16 門口 / 管理室)" class="w-full bg-white border border-[#EFEBE6] rounded-lg p-2.5 text-xs outline-none">
-          <input type="text" id="c_coHosts" placeholder="副團主戶號 (選填，例：D25, A08 可共同管理核帳)" class="w-full bg-white border border-[#EFEBE6] rounded-lg p-2.5 text-xs outline-none">
-        </div>
-        <div class="bg-[#FDFBF8] p-4 rounded-xl border border-[#EFEBE6]">
-          <h4 class="text-xs font-bold mb-2 text-gray-500"><i class="fa-solid fa-sliders mr-1 text-[#D67D6A]"></i> 成團目標 (選填)</h4>
-          <div class="flex justify-between items-center">
-            <input type="number" id="c_target_amount" placeholder="成團目標金額 $" class="w-3/5 bg-white border border-[#EFEBE6] rounded-lg p-2.5 text-sm outline-none">
-            <label class="w-2/5 text-[10px] text-[#8C7F77] flex items-center justify-end cursor-pointer font-bold"><input type="checkbox" id="c_auto_close" class="w-3 h-3 accent-[#D67D6A] mr-1.5"> 滿額結單</label>
-          </div>
-        </div>
-        <div class="bg-white p-4 rounded-xl border border-[#EFEBE6] relative shadow-sm">
-          <label class="block text-xs font-bold mb-2 text-[#5C4B43]">🪄 AI 菜單自動打字</label>
+        <div class="bg-[#FCFAEF] p-4 rounded-2xl border border-dashed border-[#D67D6A] relative">
           <input type="file" accept="image/*" multiple onchange="processAIUpload(event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
-          <div class="bg-[#FDFBF8] border border-[#EFEBE6] text-xs font-bold py-3 text-center rounded-xl text-[#8C7F77]"><i class="fa-solid fa-camera mr-1 text-[#D67D6A]"></i> 選擇菜單照片（可多張一起辨識）</div>
-          <div id="aiStatus" class="hide text-[10px] text-[#D67D6A] text-center mt-2 font-bold"><i class="fa-solid fa-spinner fa-spin"></i> AI 努力辨識中...</div>
+          <div class="text-xs font-black py-2 text-center text-[#D67D6A]"><i class="fa-solid fa-camera mr-1.5"></i> ① 拍菜單自動填寫（可多張一起）</div>
+          <div id="aiStatus" class="hide text-[10px] text-[#D67D6A] text-center mt-1 font-bold"><i class="fa-solid fa-spinner fa-spin"></i> AI 努力辨識中...</div>
         </div>
-        <div class="border border-[#EFEBE6] p-4 rounded-xl bg-white shadow-sm">
-          <div class="flex justify-between mb-3 border-b border-[#EFEBE6] pb-2">
-            <h4 class="font-bold text-sm text-[#5C4B43]">🛒 商品內容</h4>
+        <div>
+          <label class="block text-[11px] font-bold text-[#8C7F77] mb-1 ml-1">② 團購主題 *</label>
+          <input type="text" id="c_groupName" placeholder="例：新竹福源花生醬" class="w-full bg-white border border-[#EFEBE6] rounded-xl p-3 text-sm font-bold outline-none focus:border-[#D67D6A]">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-[#8C7F77] mb-1 ml-1">③ 截單時間 *（預設明天 20:00）</label>
+          <div class="flex space-x-2">
+            <input type="date" id="c_deadline_date" class="w-3/5 bg-white border border-[#EFEBE6] rounded-xl p-2.5 text-sm outline-none focus:border-[#D67D6A]">
+            <input type="time" id="c_deadline_time" value="20:00" class="w-2/5 bg-white border border-[#EFEBE6] rounded-xl p-2.5 text-sm outline-none focus:border-[#D67D6A]">
+          </div>
+        </div>
+        <div class="border border-[#EFEBE6] p-3.5 rounded-2xl bg-white shadow-sm">
+          <div class="flex justify-between mb-2.5 border-b border-[#EFEBE6] pb-2">
+            <h4 class="font-bold text-xs text-[#5C4B43]">🛒 商品內容</h4>
             <button type="button" onclick="addMenuItemRow()" class="text-[10px] bg-[#FDFBF8] border border-[#EFEBE6] px-2.5 py-1 rounded-md font-bold text-[#8C7F77]">➕ 新增</button>
           </div>
-          <div id="menuItemList" class="space-y-2 mb-2"></div>
+          <div id="menuItemList" class="space-y-2"></div>
         </div>
-        <button onclick="submitNewGroup()" id="btnCreate" class="w-full bg-[#D67D6A] text-white font-bold py-4 rounded-xl shadow-md active:scale-95 tracking-widest text-lg">發布開團</button>
+
+        <div class="border border-[#EFEBE6] rounded-2xl overflow-hidden bg-[#FDFBF8]">
+          <div class="p-3.5 text-xs font-bold text-[#8C7F77] flex justify-between items-center cursor-pointer" onclick="togglePanel('createMoreBox', this.querySelector('i'))">
+            <span><i class="fa-solid fa-sliders text-[#D67D6A] mr-1.5"></i> 更多進階設定（選填：封面 / 運費 / 到貨 / 副團主）</span>
+            <i class="fa-solid fa-chevron-down transition-transform"></i>
+          </div>
+          <div id="createMoreBox" class="hide p-4 border-t border-[#EFEBE6] space-y-3 bg-white">
+            <div>
+              <div class="relative"><input type="file" accept="image/*" onchange="processCoverUpload(event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"><div class="bg-[#FDFBF8] border border-[#EFEBE6] text-xs font-bold py-2.5 rounded-xl flex justify-center gap-2"><i class="fa-solid fa-image text-[#D67D6A]"></i><span id="coverUploadText">上傳商品封面圖</span></div></div>
+              <img id="coverPreview" class="hide mt-2 rounded-xl border border-[#EFEBE6] w-full h-40 img-contain">
+            </div>
+            <div>
+              <div class="flex justify-between items-center mb-1"><label class="text-[11px] font-bold text-gray-500">🚚 預計到貨</label><label class="text-[11px] text-gray-500 font-bold"><input type="checkbox" id="c_arrival_tbd" checked class="accent-[#D67D6A] mr-1" onchange="document.getElementById('c_arrival_date').disabled=this.checked; if(this.checked)document.getElementById('c_arrival_date').value='';"> 未定</label></div>
+              <input type="date" id="c_arrival_date" disabled class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-lg p-2 text-xs disabled:opacity-40">
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-gray-500 mb-1 block">運費規則</label>
+              <select id="c_shipping_type" onchange="document.getElementById('c_shipping_fee').className=this.value==='免運'?'hide':'w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-lg p-2 mt-1.5 text-xs'" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-lg p-2 text-xs"><option value="免運">免運</option><option value="按人分攤">按人分攤</option><option value="按件分攤">按件分攤</option></select>
+              <input type="number" id="c_shipping_fee" placeholder="總運費金額" class="hide">
+            </div>
+            <div class="flex gap-2 items-center">
+              <input type="number" id="c_target_amount" placeholder="成團目標金額 $" class="w-3/5 bg-[#FDFBF8] border border-[#EFEBE6] rounded-lg p-2 text-xs">
+              <label class="w-2/5 text-[10px] text-[#8C7F77] flex items-center justify-end font-bold"><input type="checkbox" id="c_auto_close" class="w-3 h-3 accent-[#D67D6A] mr-1"> 滿額結單</label>
+            </div>
+            <input type="text" id="c_payInfo" placeholder="收款方式 (自動帶入預設)" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-lg p-2 text-xs">
+            <input type="text" id="c_payAccount" placeholder="收款帳號 (代碼387 / 銀行帳號)" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-lg p-2 text-xs">
+            <input type="text" id="c_pickup" placeholder="領貨地點" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-lg p-2 text-xs">
+            <input type="text" id="c_coHosts" placeholder="副團主戶號 (選填，例：D25, A08)" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-lg p-2 text-xs">
+          </div>
+        </div>
+
+        <button onclick="submitNewGroup()" id="btnCreate" class="w-full bg-[#D67D6A] text-white font-bold py-4 rounded-xl shadow-md active:scale-95 tracking-widest text-base">發布開團</button>
       </div>
     </div>
 
@@ -396,6 +392,7 @@
       document.getElementById("p_payMethod").value = userProfile.paymentMethod || "LINE Pay Money 好友轉帳";
       document.getElementById("p_payAccount").value = userProfile.paymentAccount || "";
       document.getElementById("p_pickup").value = userProfile.pickupLocation || "";
+      document.getElementById("p_lineUrl").value = userProfile.hostLineUrl || "";
       currentPayQrBase64 = userProfile.paymentQrUrl || "";
       if (currentPayQrBase64) {
         document.getElementById("p_qrPreview").src = currentPayQrBase64;
@@ -449,7 +446,8 @@
         paymentMethod: document.getElementById("p_payMethod").value,
         paymentAccount: document.getElementById("p_payAccount").value.trim(),
         paymentQrUrl: currentPayQrBase64,
-        pickupLocation: document.getElementById("p_pickup").value.trim()
+        pickupLocation: document.getElementById("p_pickup").value.trim(),
+        hostLineUrl: document.getElementById("p_lineUrl").value.trim()
       });
       btn.disabled = false; btn.innerText = "儲存設定";
       if (res.success) {
@@ -689,7 +687,7 @@
       const buildCard = (g, isHis) => {
         let payStatus = "";
         if (g.myUnpaid > 0) payStatus = `<div class="mt-3 text-[11px] font-bold px-3 py-2 rounded-xl bg-[#FDF3F3] text-[#D67D6A] border border-[#F7CAC9]">🔴 待付款 $${g.myUnpaid}（點入查看團主收款碼）</div>`;
-        else if (g.myPendingCheck > 0) payStatus = `<div class="mt-3 text-[11px] font-bold px-3 py-2 rounded-xl bg-amber-50 text-amber-600 border border-amber-200">🟡 已回報轉帳，待團主核帳</div>`;
+        else if (g.myPendingCheck > 0) payStatus = `<div class="mt-3 text-[11px] font-bold px-3 py-2 rounded-xl bg-amber-50 text-amber-600 border border-amber-200">🟡 待團主確認收款</div>`;
         else if (g.myUnpicked > 0) payStatus = `<div class="mt-3 text-[11px] font-bold px-3 py-2 rounded-xl bg-[#FDFBF8] text-[#8C7F77] border border-[#EFEBE6]">🚚 款項結清，待到貨/取貨</div>`;
         else payStatus = `<div class="mt-3 text-[11px] font-bold px-3 py-2 rounded-xl bg-gray-50 text-gray-500 border border-gray-200">✅ 已結清並取貨</div>`;
 
@@ -755,7 +753,9 @@
         document.getElementById("coverPreview").classList.add("hide");
         document.getElementById("coverUploadText").innerText = "點此上傳商品封面圖";
       }
-      document.getElementById("c_deadline_date").value = new Date().toISOString().split("T")[0];
+      const tmr = new Date(); tmr.setDate(tmr.getDate() + 1);
+      document.getElementById("c_deadline_date").value = tmr.toISOString().split("T")[0];
+      document.getElementById("c_deadline_time").value = "20:00";
       document.getElementById("c_shipping_type").value = "免運";
       document.getElementById("c_shipping_fee").className = "hide";
       document.getElementById("menuItemList").innerHTML = "";
@@ -1018,14 +1018,14 @@
           <div class="text-[11px] text-[#A69A94] font-bold">您在此團應付總額</div>
           <div class="text-3xl font-black text-[#D67D6A]">$${grandTotal}</div>
           ${myShip > 0 ? `<div class="text-[10px] text-[#8C7F77] font-bold mt-1">🚚 含運費分攤 $${myShip}</div>` : ""}
-          ${hasUnpaidMain ? `<button onclick="openPayModal(${grandTotal})" class="mt-3 w-full bg-[#06C755] text-white font-bold py-3 rounded-xl shadow-md active:scale-95 text-xs tracking-widest"><i class="fa-solid fa-wallet mr-1"></i> 查看團主收款碼 / 回報已付款</button>` : ""}
+          ${hasUnpaidMain ? `<button onclick="openPayModal(${grandTotal})" class="mt-3 w-full bg-[#06C755] text-white font-bold py-3 rounded-xl shadow-md active:scale-95 text-xs tracking-widest"><i class="fa-solid fa-wallet mr-1"></i> 查看金額 / 開啟團主付款資訊</button>` : ""}
         </div>`;
 
         myMain.forEach((o, idx) => {
           const badge = o.isPaid === "已付款"
             ? `<span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-green-50 text-green-600 border border-green-200">✅ 已付款</span>`
             : (o.isPaid === "待核帳"
-              ? `<span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-amber-50 text-amber-600 border border-amber-200">🟡 待團主核帳</span>`
+              ? `<span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-amber-50 text-amber-600 border border-amber-200">🔴 未付款</span>`
               : `<span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-[#FDF3F3] text-[#D67D6A] border border-[#F7CAC9]">🔴 未付款</span>`);
           const canEdit = !isClosed && o.isPaid === "未付款" && mySubOut.length === 0;
           myOrdersHtml += `<div class="bg-white border ${o.orderId===activeOrderId?"border-[#D67D6A]":"border-[#EFEBE6]"} rounded-2xl p-4 mb-3 shadow-sm">
@@ -1168,21 +1168,63 @@
     }
 
     // ==================== C2C 付款視窗 ====================
+    let currentPayMsg = "";
+    let currentHostLineUrl = "";
+
     function openPayModal(amount) {
       const g = currentDetailData.group;
       payModalGroupId = g.groupId;
+      const buyerTag = [userProfile.doorNumber, userProfile.nickname].filter(Boolean).join(" ") || "團員";
+      currentPayMsg = `您好！我是 ${buyerTag}，跟了【${g.title}】，應付總額 $${amount}（含運費），準備用 LINE Pay 轉帳給您～`;
+      currentHostLineUrl = g.hostLineUrl || "";
       document.getElementById("payModalHost").innerText = `收款團主：[${g.hostDoor}] ${g.hostName}`;
       document.getElementById("payModalAmount").innerText = `$${amount}`;
       let html = `<div class="bg-[#FCFAEF] border border-[#F4E8C1] rounded-xl p-3 font-bold text-[#5C4B43]">💳 收款方式：${esc(g.paymentInfo)}</div>`;
+      html += `<div class="bg-[#F4FBF6] border border-[#CBEAD5] rounded-xl p-2.5 text-[11px] text-[#3B6B4C] leading-relaxed"><div class="font-black mb-1 flex justify-between items-center"><span>預設給團主的訊息</span><button onclick="copyPayMsg()" class="text-[#06C755] underline font-bold">單獨複製</button></div><div class="whitespace-pre-wrap">${esc(currentPayMsg)}</div></div>`;
+      if (g.hostLineUrl) {
+        html += `<button onclick="openHostLineChatWithCopy()" class="w-full bg-[#06C755] text-white font-bold py-3.5 rounded-xl shadow-md active:scale-95 text-sm flex items-center justify-center gap-2"><i class="fa-brands fa-line text-lg"></i> 複製金額並開團主對話</button>`;
+      }
+      html += `<button onclick="openLinePrefillPicker()" class="w-full ${g.hostLineUrl ? 'bg-white border border-[#06C755] text-[#06C755]' : 'bg-[#06C755] text-white shadow-md'} font-bold py-2.5 rounded-xl active:scale-95 text-xs flex items-center justify-center gap-1.5"><i class="fa-regular fa-paper-plane"></i> 帶好文字開 LINE（手動選團主）</button>`;
+      html += `<p class="text-[10px] text-center text-[#8C7F77]">進入聊天室後貼上訊息，再點「＋」→「轉帳」即可完成</p>`;
       if (g.paymentAccount) {
         html += `<div class="bg-white border border-[#EFEBE6] rounded-xl p-3 flex justify-between items-center"><span class="font-bold text-[#5C4B43] break-all">${esc(g.paymentAccount)}</span><button onclick="navigator.clipboard.writeText('${esc(g.paymentAccount)}'); showToast('帳號已複製')" class="shrink-0 ml-2 bg-[#D67D6A] text-white px-2.5 py-1.5 rounded-lg font-bold">複製</button></div>`;
       }
       if (g.paymentQrUrl) {
-        html += `<div class="text-center bg-white border border-[#EFEBE6] rounded-xl p-3"><img src="${g.paymentQrUrl}" onclick="openImageLightbox(this.src)" class="w-44 h-44 mx-auto object-contain cursor-pointer"><p class="text-[10px] text-[#A69A94] mt-1 font-bold">點圖放大，可截圖於 LINE Pay Money 掃碼轉帳</p></div>`;
+        html += `<div class="text-center bg-white border border-[#EFEBE6] rounded-xl p-3"><img src="${g.paymentQrUrl}" onclick="openImageLightbox(this.src)" class="w-44 h-44 mx-auto object-contain cursor-pointer"><p class="text-[10px] text-[#A69A94] mt-1 font-bold">點圖放大，可長按截圖於 LINE Pay 掃碼轉帳</p></div>`;
       }
       document.getElementById("payModalDetails").innerHTML = html;
-      document.getElementById("payReportNote").value = "";
       document.getElementById("payModal").classList.remove("hide");
+    }
+
+    function copyPayMsg() {
+      if (!currentPayMsg) return Promise.resolve();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(currentPayMsg)
+          .then(() => showToast("已複製跟團金額訊息！"))
+          .catch(() => {});
+      }
+      return Promise.resolve();
+    }
+
+    function openHostLineChat(url) {
+      if (!url) return;
+      if (typeof liff !== "undefined" && liff.isInClient()) {
+        liff.openWindow({ url: url, external: false });
+      } else {
+        window.open(url, "_blank");
+      }
+    }
+
+    function openHostLineChatWithCopy() {
+      copyPayMsg().finally(() => {
+        showToast("已複製訊息，進對話貼上即可！");
+        setTimeout(() => openHostLineChat(currentHostLineUrl), 350);
+      });
+    }
+
+    function openLinePrefillPicker() {
+      const url = "https://line.me/R/msg/text/?" + encodeURIComponent(currentPayMsg);
+      openHostLineChat(url);
     }
 
     async function submitPaymentReport() {
@@ -1307,10 +1349,9 @@
           </div>
           <input type="text" id="searchHostOrders" onkeyup="applyHostFilters()" placeholder="🔍 搜尋戶號或稱呼" class="w-full bg-[#FCFAEF] border border-[#EFEBE6] rounded-xl px-4 py-2.5 text-sm mb-3 outline-none">
           <button onclick="batchPickUp()" class="w-full mb-3 text-xs bg-[#8FA382] text-white py-3 rounded-xl font-bold shadow-sm">🚚 一鍵全數標記已給貨</button>
-          <div class="grid grid-cols-4 gap-1 bg-[#FDFBF8] p-1 rounded-xl border border-[#EFEBE6] mb-4 text-[11px] font-bold">
+          <div class="grid grid-cols-3 gap-1 bg-[#FDFBF8] p-1 rounded-xl border border-[#EFEBE6] mb-4 text-[11px] font-bold">
             <button onclick="filterOrders('all',this)" class="filter-btn py-2 rounded-lg bg-white text-[#D67D6A] shadow-sm">全部(${mainOrders.length})</button>
-            <button onclick="filterOrders('pending',this)" class="filter-btn py-2 rounded-lg text-[#A69A94]">核帳(${pendingCnt})</button>
-            <button onclick="filterOrders('unpaid',this)" class="filter-btn py-2 rounded-lg text-[#A69A94]">未付(${unpaidCnt})</button>
+            <button onclick="filterOrders('unpaid',this)" class="filter-btn py-2 rounded-lg text-[#A69A94]">待收(${unpaidCnt + pendingCnt})</button>
             <button onclick="filterOrders('unpicked',this)" class="filter-btn py-2 rounded-lg text-[#A69A94]">待給(${unpickedCnt})</button>
           </div>
           ${cardsHtml || EMPTY_HTML("目前還沒有鄰居下單")}
