@@ -669,8 +669,12 @@
       // 只要不是在 LINE 內部開啟（例如桌面 App 或 Safari），就直接喚醒 LINE 並帶自動分享參數
       const inLineClient = (typeof liff !== "undefined" && liff.isInClient && liff.isInClient());
       if (!inLineClient || !liff.isApiAvailable("shareTargetPicker")) {
-                showToast("正在開啟 LINE 準備分享...", "info");
-        window.location.href = `line://app/${LIFF_ID}?id=${group.groupId}&autoShare=${type}`;
+        const jumpUrl = `${liffUrl}&autoShare=${type}`;
+        showToast("正在開啟 LINE 準備分享...", "info");
+        const opened = window.open(jumpUrl, "_blank");
+        if (!opened) {
+          window.location.href = jumpUrl;
+        
         }
         return;
       }
