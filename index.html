@@ -399,7 +399,7 @@
     function openTextModal(text, title) { document.getElementById("textViewerTitle").innerText = title; document.getElementById("textViewerContent").value = text; document.getElementById("textViewerModal").classList.remove("hide"); }
     function copyFromTextViewer() { navigator.clipboard.writeText(document.getElementById("textViewerContent").value); showToast("內容已複製"); document.getElementById("textViewerModal").classList.add("hide"); }
 
-    const SKELETON_HTML = `<div class="p-4 w-full"><div class="animate-pulse h-24 bg-[#FDFBF8] border border-[#EFEBE6] rounded-2xl mb-4"></div><div class="animate-pulse h-24 bg-[#FDFBF8] border border-[#EFEBE6] rounded-2xl mb-4"></div></div>`;
+       const SKELETON_HTML = `<div class="glass-card p-10 text-center mt-2"><img src="./icon.png?v=2" class="w-12 h-12 rounded-2xl mx-auto mb-3 shadow-sm border border-[#EFEBE6] animate-bounce" onerror="this.style.display='none'"><div class="loader mx-auto mb-2.5"></div><p class="text-xs font-bold text-[#8C7F77] tracking-widest">資料同步中，請稍候...</p></div>`;
     const EMPTY_HTML = (msg) => `<div class="text-center py-14 text-[#A69A94] bg-white border border-dashed border-[#EFEBE6] rounded-3xl mt-4"><i class="fa-solid fa-box-open text-4xl mb-3 text-[#EFEBE6]"></i><p class="text-sm font-bold">目前無紀錄</p><p class="text-xs mt-1">${msg}</p></div>`;
 
     // ==================== GAS API 呼叫封裝 ====================
