@@ -2069,15 +2069,18 @@
       }
     }
 
-    function bindOneSignalUser(lineUid) {
+        function bindOneSignalUser(lineUid) {
       window.OneSignalDeferred = window.OneSignalDeferred || [];
       OneSignalDeferred.push(async function(OneSignal) {
         try {
           await OneSignal.login(String(lineUid));
-          updateBellUI(OneSignal.Notifications.permission);
-          OneSignal.Notifications.addEventListener("permissionChange", (granted) => {
-            updateBellUI(granted);
-          });
+          const syncUI = () => {
+            const isOn = Boolean(OneSignal.Notifications.permission && OneSignal.User.PushSubscription.optedIn);
+            updateBellUI(isOn);
+          };
+          syncUI();
+          OneSignal.Notifications.addEventListener("permissionChange", syncUI);
+          OneSignal.User.PushSubscription.addEventListener("change", syncUI);
         } catch (e) {
           console.warn("OneSignal 綁定略過：", e);
         }
@@ -2100,6 +2103,77 @@
         }).then((r) => { if (r.isConfirmed) openInSafari(); });
         return;
       }
+
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      if (isIOS && !isStandaloneApp()) {
+        AppSwal.fire({
+          title: "🔔 iPhone 開啟通知教學",
+          html: `<div class="text-left text-xs space-y-2 leading-relaxed text-[#5C4B43]">
+            iPhone 必須先把網頁放到桌面，才能接收開團與到貨通知：<br>
+            1. 點下方中間「<b>分享</b>」按鈕<br>
+            2. 選擇「<b>加入主畫面</b>」<br>
+            3. 從<b>桌面新圖示</b>打開後，再點右上角鈴鐺即可！
+          </div>`,
+          confirmButtonText: "知道了"
+        });
+        return;
+      }
+
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      OneSignalDeferred.push(async function(OneSignal) {
+        if (window._osInitError) {
+          AppSwal.fire("OneSignal 初始化失敗", window._osInitError, "error");
+          return;
+        }
+        try {
+          const isCurrentlyOn = Boolean(OneSignal.Notifications.permission && OneSignal.User.PushSubscription.optedIn);
+
+          // 目前已開啟 -> 詢問是否關閉
+          if (isCurrentlyOn) {
+            const pick = await AppSwal.fire({
+              title: "🔕 要關閉推播通知嗎？",
+              text: "關閉後將不會收到新開團、結單與到貨通知，之後隨時可再點鈴鐺開啟。",
+              icon: "question",
+              showCancelButton: true,
+              confirmButtonText: "關閉通知",
+              cancelButtonText: "保持開啟"
+            });
+            if (!pick.isConfirmed) return;
+            await OneSignal.User.PushSubscription.optOut();
+            updateBellUI(false);
+            showToast("🔕 已關閉推播通知", "info");
+            return;
+          }
+
+          // 目前未開啟 -> 開啟訂閱
+          if (!OneSignal.Notifications.permission) {
+            await OneSignal.Notifications.requestPermission();
+          }
+          if (OneSignal.Notifications.permission) {
+            if (!OneSignal.User.PushSubscription.optedIn) {
+              await OneSignal.User.PushSubscription.optIn();
+            }
+            // 等待最多 2 秒讓 iOS / 瀏覽器配發推播 ID
+            let subId = OneSignal.User.PushSubscription.id;
+            for (let i = 0; i < 4 && !subId; i++) {
+              await new Promise(r => setTimeout(r, 500));
+              subId = OneSignal.User.PushSubscription.id;
+            }
+            updateBellUI(Boolean(subId && OneSignal.User.PushSubscription.optedIn));
+            if (subId) {
+              showToast("🔔 推播通知已開啟！");
+            } else {
+              AppSwal.fire("尚未取得推播 ID", "權限已開，但裝置尚未回傳訂閱 ID。請將 App 完全滑掉重開後再點一次鈴鐺。", "warning");
+            }
+          } else {
+            updateBellUI(false);
+            showToast("未開啟通知，可至手機設定中允許", "info");
+          }
+        } catch (err) {
+          AppSwal.fire("操作失敗", err && err.message ? err.message : String(err), "error");
+        }
+      });
+    }
 
       const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
       if (isIOS && !isStandaloneApp()) {
