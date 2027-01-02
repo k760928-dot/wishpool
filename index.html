@@ -80,6 +80,22 @@
       border-color: var(--accent) !important;
       box-shadow: 0 0 0 3px rgba(214, 125, 106, 0.14);
     }
+    /* 修正 iPhone 日期與時間輸入框過小的問題 */
+    input[type="date"], input[type="time"] {
+      -webkit-appearance: none;
+      appearance: none;
+      min-height: 46px;
+      line-height: 1.4;
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    /* 修正 iPhone 點擊輸入框／搜尋框時畫面自動放大的問題 */
+    @media screen and (max-width: 768px) {
+      input[type="text"], input[type="number"]:not(.cart-input), input[type="date"], input[type="time"], select, textarea {
+        font-size: 16px !important;
+      }
+    }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .hide { display: none !important; }
@@ -237,9 +253,9 @@
         </div>
         <div>
           <label class="block text-[11px] font-bold text-[#8C7F77] mb-1 ml-1">③ 截單時間 *（預設明天 20:00）</label>
-          <div class="flex space-x-2">
-            <input type="date" id="c_deadline_date" class="w-3/5 bg-white border border-[#EFEBE6] rounded-xl p-2.5 text-sm outline-none focus:border-[#D67D6A]">
-            <input type="time" id="c_deadline_time" value="20:00" class="w-2/5 bg-white border border-[#EFEBE6] rounded-xl p-2.5 text-sm outline-none focus:border-[#D67D6A]">
+          <div class="grid grid-cols-5 gap-2">
+            <input type="date" id="c_deadline_date" class="col-span-3 bg-white border border-[#EFEBE6] rounded-xl px-3 py-2.5 text-sm font-bold outline-none focus:border-[#D67D6A]">
+            <input type="time" id="c_deadline_time" value="20:00" class="col-span-2 bg-white border border-[#EFEBE6] rounded-xl px-3 py-2.5 text-sm font-bold outline-none focus:border-[#D67D6A]">
           </div>
         </div>
         <div class="border border-[#EFEBE6] p-3.5 rounded-2xl bg-white shadow-sm">
@@ -262,7 +278,7 @@
             </div>
             <div>
               <div class="flex justify-between items-center mb-1"><label class="text-[11px] font-bold text-gray-500">🚚 預計到貨</label><label class="text-[11px] text-gray-500 font-bold"><input type="checkbox" id="c_arrival_tbd" checked class="accent-[#D67D6A] mr-1" onchange="document.getElementById('c_arrival_date').disabled=this.checked; if(this.checked)document.getElementById('c_arrival_date').value='';"> 未定</label></div>
-              <div class="relative flex items-center"><input type="date" id="c_arrival_date" disabled class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-lg p-2 pr-9 text-xs disabled:opacity-40"><button type="button" onclick="openDatePicker('c_arrival_date')" class="absolute right-2.5 text-[#D67D6A] text-sm"><i class="fa-regular fa-calendar"></i></button></div>
+              <div class="relative flex items-center"><input type="date" id="c_arrival_date" disabled class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-lg px-3 py-2 pr-9 text-xs disabled:opacity-40"><button type="button" onclick="openDatePicker('c_arrival_date')" class="absolute right-2.5 text-[#D67D6A] text-sm"><i class="fa-regular fa-calendar"></i></button></div>
             </div>
             <div>
               <label class="text-[11px] font-bold text-gray-500 mb-1 block">運費規則</label>
@@ -290,8 +306,8 @@
       <div class="bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
         <h3 class="text-base font-bold mb-4 text-[#5C4B43]"><i class="fa-solid fa-pen-to-square text-[#D67D6A] mr-2"></i>修改開團設定</h3>
         <div class="space-y-3">
-          <div><label class="block text-[10px] font-bold text-[#A69A94] mb-1">截單時間</label><div class="flex space-x-2"><input type="date" id="e_deadline_date" class="w-3/5 bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 text-sm"><input type="time" id="e_deadline_time" class="w-2/5 bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 text-sm"></div></div>
-          <div><label class="block text-[10px] font-bold text-[#A69A94] mb-1">預計到貨</label><div class="flex space-x-2"><div class="relative w-3/5 flex items-center"><input type="date" id="e_arrival_date" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 pr-9 text-sm disabled:opacity-40"><button type="button" onclick="openDatePicker('e_arrival_date')" class="absolute right-2.5 text-[#D67D6A] text-sm"><i class="fa-regular fa-calendar"></i></button></div><label class="w-2/5 bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 flex items-center justify-center text-xs text-[#8C7F77] font-bold"><input type="checkbox" id="e_arrival_tbd" class="accent-[#D67D6A] mr-1" onchange="document.getElementById('e_arrival_date').disabled=this.checked; if(this.checked)document.getElementById('e_arrival_date').value='';"> 未定</label></div></div>
+          <div><label class="block text-[10px] font-bold text-[#A69A94] mb-1">截單時間</label><div class="grid grid-cols-5 gap-2"><input type="date" id="e_deadline_date" class="col-span-3 bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl px-3 py-2.5 text-sm"><input type="time" id="e_deadline_time" class="col-span-2 bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl px-3 py-2.5 text-sm"></div></div>
+          <div><label class="block text-[10px] font-bold text-[#A69A94] mb-1">預計到貨</label><div class="grid grid-cols-5 gap-2"><div class="relative col-span-3 flex items-center"><input type="date" id="e_arrival_date" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl px-3 py-2.5 pr-9 text-sm disabled:opacity-40"><button type="button" onclick="openDatePicker('e_arrival_date')" class="absolute right-2.5 text-[#D67D6A] text-sm"><i class="fa-regular fa-calendar"></i></button></div><label class="col-span-2 bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 flex items-center justify-center text-xs text-[#8C7F77] font-bold"><input type="checkbox" id="e_arrival_tbd" class="accent-[#D67D6A] mr-1" onchange="document.getElementById('e_arrival_date').disabled=this.checked; if(this.checked)document.getElementById('e_arrival_date').value='';"> 未定</label></div></div>
           <div><label class="block text-[10px] font-bold text-[#A69A94] mb-1">運費規則</label><select id="e_shipping_type" onchange="document.getElementById('e_shipping_fee').className=this.value==='免運'?'hide':'w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 mt-2 text-sm'" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 text-sm"><option value="免運">免運</option><option value="按人分攤">按人分攤</option><option value="按件分攤">按件分攤</option></select><input type="number" id="e_shipping_fee" placeholder="總運費金額" class="hide"></div>
           <div><label class="block text-[10px] font-bold text-[#A69A94] mb-1">收款方式 / 帳號 / 副團主</label><input type="text" id="e_payInfo" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 text-xs mb-2"><input type="text" id="e_payAccount" placeholder="收款帳號" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 text-xs mb-2"><input type="text" id="e_coHosts" placeholder="副團主戶號 (逗號分隔，例：D25, A08)" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 text-xs"></div>
         </div>
@@ -636,16 +652,30 @@
       }
     }
 
-    // ==================== LINE Flex Message 群組分享 ====================
+    // ==================== LINE Flex Message 群組分享（支援桌面 App 跳回 LINE 發精美卡片） ====================
     async function shareGroupToLine(group, type = "open") {
-      if (typeof liff === "undefined" || !liff.isApiAvailable("shareTargetPicker")) {
-        const liffUrl = `https://liff.line.me/${LIFF_ID}?id=${group.groupId}`;
-        navigator.clipboard.writeText(`【${group.groupName}】開團囉！點此跟團：${liffUrl}`);
-        return showToast("已複製開團連結（貼到 LINE 群組即可）", "info");
-      }
       const liffUrl = `https://liff.line.me/${LIFF_ID}?id=${group.groupId}`;
       const isArrival = type === "arrival";
       const badgeText = isArrival ? "🚚 到貨通知" : "🔥 新團開跑";
+
+      if (typeof liff === "undefined" || !liff.isApiAvailable("shareTargetPicker")) {
+        const res = await AppSwal.fire({
+          title: "📣 分享到 LINE 群組",
+          html: `<div class="text-xs text-[#5C4B43] leading-relaxed">精美開團卡片需要在 <b>LINE 裡面</b> 才能發送喔！<br>要直接跳回 LINE 發送精美卡片，還是先複製連結？</div>`,
+          showCancelButton: true,
+          confirmButtonText: "📣 跳回 LINE 發精美卡片",
+          confirmButtonColor: "#06C755",
+          cancelButtonText: "📋 直接複製連結"
+        });
+        if (res.isConfirmed) {
+          window.location.href = liffUrl;
+        } else if (res.dismiss === Swal.DismissReason.cancel) {
+          navigator.clipboard.writeText(`${badgeText}｜【${group.groupName}】\n點此查看：${liffUrl}`);
+          showToast("已複製開團連結！");
+        }
+        return;
+      }
+
       const badgeColor = isArrival ? "#8FA382" : "#D67D6A";
       const btnText = isArrival ? "查看明細與付款" : "🛒 立即點我跟團";
       const heroBlock = (group.imageUrl && group.imageUrl.startsWith("https://")) ? {
@@ -1404,8 +1434,8 @@
             <div class="sticky top-[62px] z-30 bg-[#FDFBF8] pb-2.5 pt-1">
               <div class="relative flex items-center">
                 <i class="fa-solid fa-magnifying-glass absolute left-3.5 text-[#A69A94] text-xs"></i>
-                <input type="text" id="menuSearchInput" oninput="filterMenuItems()" placeholder="搜尋商品名稱（支援即時篩選）..." class="w-full bg-white border border-[#E8DDD3] rounded-xl pl-9 pr-9 py-2.5 text-xs font-bold outline-none shadow-sm">
-                <button type="button" id="btnClearMenuSearch" onclick="document.getElementById('menuSearchInput').value=''; filterMenuItems();" class="hide absolute right-3 text-gray-400 text-xs"><i class="fa-solid fa-circle-xmark"></i></button>
+                <input type="text" id="menuSearchInput" oninput="filterMenuItems()" placeholder="搜尋商品名稱..." class="w-full bg-white border border-[#E8DDD3] rounded-xl pl-9 pr-9 py-2.5 font-bold outline-none shadow-sm">
+                <button type="button" id="btnClearMenuSearch" onclick="document.getElementById('menuSearchInput').value=''; filterMenuItems();" class="hide absolute right-3 text-gray-400 text-sm"><i class="fa-solid fa-circle-xmark"></i></button>
               </div>
               <div id="menuSearchCount" class="hide text-[10px] text-[#D67D6A] font-bold mt-1 ml-1"></div>
             </div>
@@ -1687,8 +1717,9 @@
             <button onclick='shareGroupToLine(currentDetailData.group, "arrival")' class="text-xs bg-[#8FA382] text-white py-2.5 rounded-xl font-bold shadow-sm"><i class="fa-solid fa-truck mr-1"></i>發到貨卡片</button>
           </div>
           <div class="flex gap-2 mb-4">
-            <button onclick="openEditModal()" class="flex-1 text-xs bg-white border border-[#EFEBE6] py-2 rounded-xl font-bold text-[#8C7F77]">⚙️ 修改開團設定</button>
-            <button onclick="deleteGroupPrompt('${d.group.groupId}')" class="text-xs bg-white border border-[#EFEBE6] px-4 py-2 rounded-xl font-bold text-[#C97A7E]">刪除團購</button>
+            <button onclick="openEditModal()" class="flex-1 text-xs bg-white border border-[#EFEBE6] py-2 rounded-xl font-bold text-[#8C7F77]">⚙️ 修改設定</button>
+            <button onclick="transferHostPrompt('${d.group.groupId}')" class="text-xs bg-white border border-[#EFEBE6] px-3 py-2 rounded-xl font-bold text-[#8C7F77]">👑 轉移團主</button>
+            <button onclick="deleteGroupPrompt('${d.group.groupId}')" class="text-xs bg-white border border-[#EFEBE6] px-3 py-2 rounded-xl font-bold text-[#C97A7E]">刪除</button>
           </div>
           <div class="bg-[#FDFBF8] border border-[#EFEBE6] p-4 rounded-2xl mb-4">
             <div class="flex justify-between items-center mb-2"><span class="text-xs font-bold">📋 廠商叫貨單 (總額 $${totalGross})</span><div class="flex gap-1.5"><button onclick="openTextModal(\`${esc(buyListText)}\`,'廠商叫貨單(總量)')" class="text-[10px] bg-white border border-[#D67D6A] text-[#D67D6A] px-2 py-1 rounded font-bold">總量</button><button onclick="openTextModal(\`${esc(neighborText)}\`,'分裝單(依戶號)')" class="text-[10px] bg-white border border-[#D67D6A] text-[#D67D6A] px-2 py-1 rounded font-bold">依戶號</button></div></div>
@@ -1710,6 +1741,28 @@
           ${cardsHtml || EMPTY_HTML("目前還沒有鄰居下單")}
           <button onclick="switchTab('hosted')" class="w-full py-3.5 text-[#8C7F77] bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl mt-4 font-bold">返回列表</button>
         </div>`;
+    }
+
+    async function transferHostPrompt(groupId) {
+      const { value: targetDoor } = await AppSwal.fire({
+        title: "👑 轉移團主權限",
+        html: `<div class="text-xs text-[#8C7F77] leading-relaxed mb-2">輸入新團主的戶號，轉移後本團的<b>主揪權限、收款方式與 LINE 連結</b>都會自動切換為對方資料。</div>`,
+        input: "text",
+        inputPlaceholder: "請輸入對方戶號（例：D25）",
+        showCancelButton: true,
+        confirmButtonText: "確認轉移",
+        cancelButtonText: "取消"
+      });
+      if (!targetDoor || !targetDoor.trim()) return;
+      showToast("轉移團主中...", "info");
+      const res = await callAPI("transferHost", { groupId, targetDoor: targetDoor.trim().toUpperCase() });
+      if (res.success) {
+        showToast(`已成功轉移給 ${res.newHostName}！`);
+        fetchLobbyData(true);
+        loadGroupDetail(groupId, null, true);
+      } else {
+        AppSwal.fire("轉移失敗", res.message || "請確認對方是否已註冊", "error");
+      }
     }
 
     async function openProxyOrderModal() {
