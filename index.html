@@ -456,6 +456,7 @@
 
       const params = new URLSearchParams(window.location.search);
       const targetGroupId = params.get("id");
+      const autoShare = params.get("autoShare");
 
       try {
         const cachedLobby = JSON.parse(getLS("WP_LobbyCache") || "null");
@@ -467,9 +468,16 @@
         openProfileModal(true);
         fetchLobbyData();
       } else if (targetGroupId) {
-        loadGroupDetail(targetGroupId);
-        fetchLobbyData(false);
-        promptOpenInSafariIfNeeded();
+        if (autoShare) {
+          // 清除網址上的 autoShare，避免重新整理重複跳出
+          try { window.history.replaceState({}, "", window.location.pathname + "?id=" + encodeURIComponent(targetGroupId)); } catch(e) {}
+          loadGroupDetail(targetGroupId, true, false, autoShare);
+          fetchLobbyData(false);
+        } else {
+          loadGroupDetail(targetGroupId);
+          fetchLobbyData(false);
+          promptOpenInSafariIfNeeded();
+        }
       } else {
         switchTab("calendar");
         fetchLobbyData(false);
@@ -652,27 +660,15 @@
       }
     }
 
-    // ==================== LINE Flex Message 群組分享（支援桌面 App 跳回 LINE 發精美卡片） ====================
+    // ==================== LINE Flex Message 群組分享（桌面 App 一鍵直跳 LINE 自動彈出分享） ====================
     async function shareGroupToLine(group, type = "open") {
       const liffUrl = `https://liff.line.me/${LIFF_ID}?id=${group.groupId}`;
       const isArrival = type === "arrival";
       const badgeText = isArrival ? "🚚 到貨通知" : "🔥 新團開跑";
 
       if (typeof liff === "undefined" || !liff.isApiAvailable("shareTargetPicker")) {
-        const res = await AppSwal.fire({
-          title: "📣 分享到 LINE 群組",
-          html: `<div class="text-xs text-[#5C4B43] leading-relaxed">精美開團卡片需要在 <b>LINE 裡面</b> 才能發送喔！<br>要直接跳回 LINE 發送精美卡片，還是先複製連結？</div>`,
-          showCancelButton: true,
-          confirmButtonText: "📣 跳回 LINE 發精美卡片",
-          confirmButtonColor: "#06C755",
-          cancelButtonText: "📋 直接複製連結"
-        });
-        if (res.isConfirmed) {
-          window.location.href = liffUrl;
-        } else if (res.dismiss === Swal.DismissReason.cancel) {
-          navigator.clipboard.writeText(`${badgeText}｜【${group.groupName}】\n點此查看：${liffUrl}`);
-          showToast("已複製開團連結！");
-        }
+        // 桌面 App 直接帶 autoShare 跳轉 LINE，進 LINE 後自動彈出選擇傳送對象
+        window.location.href = `${liffUrl}&autoShare=${type}`;
         return;
       }
 
@@ -1227,14 +1223,23 @@
     }
 
     // ==================== 團購明細、下單與 C2C 付款 ====================
-    async function loadGroupDetail(groupId, forceHostView = null, skipCache = false) {
+    async function loadGroupDetail(groupId, forceHostView = null, skipCache = false, autoShareType = null) {
       showView("detailView");
+      let autoShared = false;
+      const triggerAutoShare = (group) => {
+        if (autoShareType && !autoShared && group) {
+          autoShared = true;
+          setTimeout(() => shareGroupToLine(group, autoShareType), 150);
+        }
+      };
+
       const cached = !skipCache ? detailCache[groupId] : null;
       if (cached) {
         currentDetailData = cached;
         const showHostCached = forceHostView !== null ? forceHostView : (cached.group.isHost && currentTab === "hosted");
         if (showHostCached) renderHostDashboard(cached);
         else renderMemberOrderForm(cached);
+        triggerAutoShare(cached.group);
       } else {
         document.getElementById("detailContent").innerHTML = SKELETON_HTML;
       }
@@ -1250,6 +1255,7 @@
         const showHost = forceHostView !== null ? forceHostView : (res.group.isHost && currentTab === "hosted");
         if (showHost) renderHostDashboard(res);
         else renderMemberOrderForm(res);
+        triggerAutoShare(res.group);
       } catch (err) {
         if (!cached) document.getElementById("detailContent").innerHTML = EMPTY_HTML("載入失敗：" + esc(err.message));
       }
