@@ -337,6 +337,16 @@
     let deferredInstallPrompt = null;
     window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstallPrompt = e; if (currentTab === "calendar" && !document.getElementById("lobbyView").classList.contains("hide")) renderCalendar(); });
     function triggerA2HS() {
+      if (isLineIOS()) {
+        AppSwal.fire({
+          title: "🧭 請先用 Safari 開啟",
+          html: `<div class="text-left text-xs space-y-2 leading-relaxed text-[#5C4B43]">LINE 內建瀏覽器無法直接「加入主畫面」，點下方按鈕跳轉到 Safari 後：<br>1. 點底部中間「<b>分享</b>」按鈕<br>2. 選擇「<b>加入主畫面</b>」即可！</div>`,
+          showCancelButton: true,
+          confirmButtonText: "用 Safari 開啟",
+          cancelButtonText: "稍後再說"
+        }).then((r) => { if (r.isConfirmed) openInSafari(); });
+        return;
+      }
       if (deferredInstallPrompt) {
         deferredInstallPrompt.prompt();
         deferredInstallPrompt.userChoice.finally(() => { deferredInstallPrompt = null; setLS("WP_HideA2HS", "1"); renderCalendar(); });
@@ -443,9 +453,11 @@
       } else if (targetGroupId) {
         loadGroupDetail(targetGroupId);
         fetchLobbyData(false);
+        promptOpenInSafariIfNeeded();
       } else {
         switchTab("calendar");
         fetchLobbyData(false);
+        promptOpenInSafariIfNeeded();
       }
       return true;
     }
@@ -457,7 +469,6 @@
           return;
         }
 
-        // 1. 已有桌面 App 永久通行證，直接使用（0 跳轉、永不過期）
         const savedPwa = getLS("WP_PwaToken").trim().toUpperCase();
         if (savedPwa) {
           pwaToken = savedPwa;
@@ -466,13 +477,11 @@
           return;
         }
 
-        // 2. 從桌面主畫面首次開啟，顯示「戶號 + 稱呼」登入畫面（不跳轉 Safari）
         if (isStandaloneApp()) {
           showView("pwaLoginView");
           return;
         }
 
-        // 3. 一般 LINE / 瀏覽器環境，走標準 LIFF 登入
         await liff.init({ liffId: LIFF_ID });
         if (!liff.isLoggedIn()) {
           liff.login({ redirectUri: window.location.href });
@@ -836,7 +845,7 @@
 
       const showA2HS = !isStandaloneApp() && getLS("WP_HideA2HS") !== "1";
       const a2hsHtml = showA2HS
-        ? `<div class="glass-card px-3.5 py-2.5 mb-3 flex items-center gap-2.5 bg-white"><img src="./icon.png?v=2" class="w-8 h-8 rounded-lg border border-[#EFEBE6] object-cover shrink-0" onerror="this.style.display='none'"><div class="min-w-0 flex-1 leading-tight"><div class="text-[11px] font-black text-[#4A3B34]">加入手機主畫面，開團像 App 一樣快</div><div class="text-[10px] text-[#8C7D74] mt-0.5">免重複找連結，一點就開</div></div><button onclick="triggerA2HS()" class="shrink-0 bg-[#D67D6A] text-white text-[10px] font-bold px-2.5 py-1.5 rounded-full active:scale-95">${deferredInstallPrompt ? '一鍵安裝' : '看教學'}</button><button onclick="setLS('WP_HideA2HS','1'); renderCalendar();" class="shrink-0 text-gray-300 px-1 text-xs" aria-label="關閉"><i class="fa-solid fa-xmark"></i></button></div>`
+        ? `<div class="glass-card px-3.5 py-2.5 mb-3 flex items-center gap-2.5 bg-white"><img src="./icon.png?v=2" class="w-8 h-8 rounded-lg border border-[#EFEBE6] object-cover shrink-0" onerror="this.style.display='none'"><div class="min-w-0 flex-1 leading-tight"><div class="text-[11px] font-black text-[#4A3B34]">加入手機主畫面，開團像 App 一樣快</div><div class="text-[10px] text-[#8C7D74] mt-0.5">免重複找連結，一點就開</div></div><button onclick="triggerA2HS()" class="shrink-0 bg-[#D67D6A] text-white text-[10px] font-bold px-2.5 py-1.5 rounded-full active:scale-95">${deferredInstallPrompt ? '一鍵安裝' : (isLineIOS() ? '用Safari開' : '看教學')}</button><button onclick="setLS('WP_HideA2HS','1'); renderCalendar();" class="shrink-0 text-gray-300 px-1 text-xs" aria-label="關閉"><i class="fa-solid fa-xmark"></i></button></div>`
         : "";
 
       document.getElementById("lobbyList").innerHTML = noticeHtml + a2hsHtml + filterPillsHtml + filteredCardsHtml + `
@@ -1367,7 +1376,7 @@
           const rank = rankArr.indexOf(labelName);
           const rankTag = rank === 0 ? `<span class="text-[9px] bg-red-50 text-red-500 px-1.5 py-0.5 rounded ml-1">🔥 NO.1</span>` : (rank === 1 ? `<span class="text-[9px] bg-orange-50 text-orange-500 px-1.5 py-0.5 rounded ml-1">🥈</span>` : "");
           const dis = (soldOut && myVal === 0) ? "disabled" : "";
-          return `<div class="p-3.5 bg-white border border-[#EFEBE6] rounded-2xl mb-2.5 ${soldOut && myVal===0 ? 'opacity-60' : ''}">
+          return `<div class="menu-item-row p-3.5 bg-white border border-[#EFEBE6] rounded-2xl mb-2.5 ${soldOut && myVal===0 ? 'opacity-60' : ''}" data-search="${esc(labelName.toLowerCase())}" data-rid="${rid}">
             <div class="flex justify-between items-center">
               <div class="pr-3 min-w-0 flex-1">
                 <div class="font-bold text-sm text-[#5C4B43]">${esc(labelName)}${rankTag}${stockBadge}</div>
@@ -1388,7 +1397,18 @@
             <div id="closedMenuPanel" class="hide p-3 border-t border-[#EFEBE6] bg-[#FDFBF8]">${menuHtml}</div>
           </div>`
         : `<div class="bg-[#FDFBF8] border border-[#EFEBE6] rounded-2xl p-4 mb-4">
-            <h3 class="font-bold text-sm text-[#5C4B43] mb-3">${targetOrder ? "✏️ 修改訂單內容" : "🛒 選購商品"}</h3>
+            <div class="flex justify-between items-center mb-2.5">
+              <h3 class="font-bold text-sm text-[#5C4B43]">${targetOrder ? "✏️ 修改訂單內容" : "🛒 選購商品"} <span class="text-[10px] text-[#A69A94] font-bold">(${rowCounter} 項)</span></h3>
+              <button type="button" id="btnOnlySelected" data-active="0" onclick="toggleOnlySelected()" class="text-[11px] font-bold px-2.5 py-1 rounded-full border border-[#EFEBE6] bg-white text-[#8C7F77] active:scale-95">只看已選</button>
+            </div>
+            <div class="sticky top-[62px] z-30 bg-[#FDFBF8] pb-2.5 pt-1">
+              <div class="relative flex items-center">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 text-[#A69A94] text-xs"></i>
+                <input type="text" id="menuSearchInput" oninput="filterMenuItems()" placeholder="搜尋商品名稱（支援即時篩選）..." class="w-full bg-white border border-[#E8DDD3] rounded-xl pl-9 pr-9 py-2.5 text-xs font-bold outline-none shadow-sm">
+                <button type="button" id="btnClearMenuSearch" onclick="document.getElementById('menuSearchInput').value=''; filterMenuItems();" class="hide absolute right-3 text-gray-400 text-xs"><i class="fa-solid fa-circle-xmark"></i></button>
+              </div>
+              <div id="menuSearchCount" class="hide text-[10px] text-[#D67D6A] font-bold mt-1 ml-1"></div>
+            </div>
             ${menuHtml}
             <div class="mt-2 bg-white border border-[#EFEBE6] rounded-xl overflow-hidden"><button type="button" onclick="togglePanel('orderNoteWrap', this.querySelector('i'))" class="w-full px-3 py-2 text-left text-[11px] font-bold text-[#8C7F77] flex justify-between items-center"><span>📝 新增整筆備註（選填，如半糖去冰）</span><i class="fa-solid fa-chevron-down transition-transform ${(targetOrder && targetOrder.note) ? 'rotate-180' : ''}"></i></button><div id="orderNoteWrap" class="${(targetOrder && targetOrder.note) ? '' : 'hide'} px-3 pb-3"><textarea id="m_note" placeholder="例：整體需求或給團主的話" class="w-full border border-[#EFEBE6] rounded-lg p-2.5 text-xs bg-[#FDFBF8] outline-none" rows="2">${esc(targetOrder ? targetOrder.note : "")}</textarea></div></div>
           </div>`;
@@ -1411,6 +1431,45 @@
           <button onclick="switchTab(currentTab)" class="w-full text-[#A69A94] font-bold py-3.5 border border-[#EFEBE6] rounded-xl bg-[#FDFBF8]">返回大廳</button>
         </div>${bottomBar}`;
       calcTotal();
+    }
+
+    function toggleOnlySelected() {
+      const btn = document.getElementById("btnOnlySelected");
+      if (!btn) return;
+      const active = btn.dataset.active !== "1";
+      btn.dataset.active = active ? "1" : "0";
+      btn.className = active
+        ? "text-[11px] font-bold px-2.5 py-1 rounded-full border border-[#D67D6A] bg-[#D67D6A] text-white active:scale-95"
+        : "text-[11px] font-bold px-2.5 py-1 rounded-full border border-[#EFEBE6] bg-white text-[#8C7F77] active:scale-95";
+      filterMenuItems();
+    }
+
+    function filterMenuItems() {
+      const inp = document.getElementById("menuSearchInput");
+      const kw = (inp ? inp.value : "").trim().toLowerCase();
+      const onlySel = document.getElementById("btnOnlySelected")?.dataset.active === "1";
+      const clearBtn = document.getElementById("btnClearMenuSearch");
+      if (clearBtn) clearBtn.classList.toggle("hide", !kw);
+
+      let visibleCount = 0;
+      document.querySelectorAll(".menu-item-row").forEach(row => {
+        const name = row.dataset.search || "";
+        const qtyEl = document.getElementById(row.dataset.rid);
+        const qty = qtyEl ? (parseFloat(qtyEl.value) || 0) : 0;
+        const show = (!kw || name.includes(kw)) && (!onlySel || qty > 0);
+        row.classList.toggle("hide", !show);
+        if (show) visibleCount++;
+      });
+
+      const countEl = document.getElementById("menuSearchCount");
+      if (countEl) {
+        if (kw || onlySel) {
+          countEl.innerText = visibleCount > 0 ? `找到 ${visibleCount} 項商品` : "找不到符合的商品";
+          countEl.classList.remove("hide");
+        } else {
+          countEl.classList.add("hide");
+        }
+      }
     }
 
     function updQty(id, delta) { const el = document.getElementById(id); el.value = Math.max(0, (parseFloat(el.value) || 0) + delta); calcTotal(); }
@@ -1857,6 +1916,39 @@
       link.click();
     }
 
+    // ==================== iPhone LINE 自動詢問改用 Safari 開啟 ====================
+    function isLineIOS() {
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      const isLine = /Line/i.test(navigator.userAgent) || (typeof liff !== "undefined" && liff.isInClient && liff.isInClient());
+      return isIOS && isLine;
+    }
+
+    function openInSafari() {
+      const targetUrl = "https://k760928-dot.github.io/wishpool/" + window.location.search;
+      if (typeof liff !== "undefined" && liff.isInClient && liff.isInClient()) {
+        liff.openWindow({ url: targetUrl, external: true });
+      } else {
+        const sep = targetUrl.includes("?") ? "&" : "?";
+        window.location.href = targetUrl + sep + "openExternalBrowser=1";
+      }
+    }
+
+    function promptOpenInSafariIfNeeded() {
+      if (!isLineIOS()) return;
+      if (sessionStorage.getItem("WP_SafariPrompted") || getLS("WP_NoSafariPrompt") === "1") return;
+      sessionStorage.setItem("WP_SafariPrompted", "1");
+      AppSwal.fire({
+        title: "🧭 要用 Safari 開啟嗎？",
+        html: `<div class="text-xs text-[#5C4B43] leading-relaxed">改用 Safari 開啟才能<b>「加入手機主畫面」</b>，<br>並開啟<b>開團／到貨推播通知</b>喔！</div>`,
+        showCancelButton: true,
+        confirmButtonText: "用 Safari 開啟",
+        cancelButtonText: "先在 LINE 逛逛",
+        footer: `<button onclick="setLS('WP_NoSafariPrompt','1'); Swal.close();" class="text-[11px] text-[#A69A94] underline">不再自動詢問</button>`
+      }).then((r) => {
+        if (r.isConfirmed) openInSafari();
+      });
+    }
+
     // ==================== OneSignal 推播與紅點泡泡控制 ====================
     function clearAppBadgeSafe() {
       if ("clearAppBadge" in navigator) {
@@ -1902,6 +1994,22 @@
     }
 
     function togglePushNotification() {
+      if (isLineIOS()) {
+        AppSwal.fire({
+          title: "🔔 開啟通知需先用 Safari",
+          html: `<div class="text-left text-xs space-y-2 leading-relaxed text-[#5C4B43]">
+            iPhone 必須先放到桌面才能接收通知：<br>
+            1. 點下方按鈕用 <b>Safari 開啟</b><br>
+            2. 點 Safari 底部「<b>分享</b>」→「<b>加入主畫面</b>」<br>
+            3. 從<b>桌面圖示</b>打開後，再點右上角鈴鐺即可！
+          </div>`,
+          showCancelButton: true,
+          confirmButtonText: "用 Safari 開啟",
+          cancelButtonText: "稍後再說"
+        }).then((r) => { if (r.isConfirmed) openInSafari(); });
+        return;
+      }
+
       const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
       if (isIOS && !isStandaloneApp()) {
         AppSwal.fire({
