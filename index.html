@@ -1,6 +1,19 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
+  <link rel="manifest" href="manifest.json">
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <script>
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function(OneSignal) {
+      await OneSignal.init({
+        appId: "89eb279f-e71b-4eca-8348-1ed3191300d2",
+        serviceWorkerParam: { scope: "/wishpool/" },
+        serviceWorkerPath: "wishpool/OneSignalSDKWorker.js",
+      });
+    });
+  </script>
+
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=5.0,user-scalable=yes">
   <title>美少女許願池｜LINE 智慧開團 v6.0</title>
@@ -160,6 +173,10 @@
         </div>
       </div>
       <div class="flex items-center gap-2">
+        <button id="btnPushBell" onclick="togglePushNotification()" aria-label="開啟通知" class="w-8 h-8 rounded-full bg-white/90 border border-[#E8DDD3] text-[#D67D6A] flex items-center justify-center shadow-sm active:scale-95 transition relative">
+          <i id="pushBellIcon" class="fa-regular fa-bell text-xs"></i>
+          <span id="pushBellDot" class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+        </button>
         <button onclick="forceRefresh()" aria-label="重新整理" class="w-8 h-8 rounded-full bg-white/90 border border-[#E8DDD3] text-[#8C7D74] flex items-center justify-center shadow-sm active:scale-95 transition"><i class="fa-solid fa-rotate-right text-xs"></i></button>
         <div id="userBadge" class="text-xs font-bold text-[#5C4B43] bg-white/90 border border-[#E8DDD3] px-3 py-1.5 rounded-full cursor-pointer shadow-sm active:scale-95 flex items-center gap-1.5 transition" onclick="openProfileModal()">
           <span id="userBadgeText">👤 連線中...</span>
@@ -384,6 +401,9 @@
         userProfile = me.profile;
         announcementText = me.announcement || announcementText;
         updateUserBadge();
+
+        const lineUid = userProfile.userId || (liff.getDecodedIDToken && liff.getDecodedIDToken()?.sub);
+        if (lineUid) bindOneSignalUser(lineUid);
 
         const params = new URLSearchParams(window.location.search);
         const targetGroupId = params.get("id");
@@ -1694,6 +1714,82 @@
       link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
       link.download = `${d.group.groupName}_對帳報表.csv`;
       link.click();
+    }
+
+    // ==================== OneSignal 推播與紅點泡泡控制 ====================
+    function clearAppBadgeSafe() {
+      if ("clearAppBadge" in navigator) {
+        navigator.clearAppBadge().catch(() => {});
+      }
+    }
+    window.addEventListener("load", clearAppBadgeSafe);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") clearAppBadgeSafe();
+    });
+
+    function updateBellUI(isGranted) {
+      const icon = document.getElementById("pushBellIcon");
+      const dot = document.getElementById("pushBellDot");
+      const btn = document.getElementById("btnPushBell");
+      if (!icon || !dot || !btn) return;
+      if (isGranted) {
+        icon.className = "fa-solid fa-bell text-xs";
+        btn.classList.remove("text-[#D67D6A]");
+        btn.classList.add("text-[#8FA382]");
+        dot.classList.add("hide");
+      } else {
+        icon.className = "fa-regular fa-bell text-xs";
+        btn.classList.remove("text-[#8FA382]");
+        btn.classList.add("text-[#D67D6A]");
+        dot.classList.remove("hide");
+      }
+    }
+
+    function bindOneSignalUser(lineUid) {
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      OneSignalDeferred.push(async function(OneSignal) {
+        try {
+          await OneSignal.login(String(lineUid));
+          updateBellUI(OneSignal.Notifications.permission);
+          OneSignal.Notifications.addEventListener("permissionChange", (granted) => {
+            updateBellUI(granted);
+          });
+        } catch (e) {
+          console.warn("OneSignal 綁定略過：", e);
+        }
+      });
+    }
+
+    function togglePushNotification() {
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+      if (isIOS && !isStandalone) {
+        AppSwal.fire({
+          title: "🔔 iPhone 開啟通知教學",
+          html: `<div class="text-left text-xs space-y-2 leading-relaxed text-[#5C4B43]">
+            iPhone 必須先把網頁放到桌面，才能接收開團與到貨通知：<br>
+            1. 點下方中間「<b>分享</b>」按鈕<br>
+            2. 選擇「<b>加入主畫面</b>」<br>
+            3. 從<b>桌面新圖示</b>打開後，再點右上角鈴鐺即可！
+          </div>`,
+          confirmButtonText: "知道了"
+        });
+        return;
+      }
+
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      OneSignalDeferred.push(async function(OneSignal) {
+        if (OneSignal.Notifications.permission) {
+          showToast("✅ 已開啟通知！開團或到貨會提醒您");
+          updateBellUI(true);
+        } else {
+          await OneSignal.Notifications.requestPermission();
+          const granted = OneSignal.Notifications.permission;
+          updateBellUI(granted);
+          if (granted) showToast("🎉 通知開啟成功！");
+          else showToast("未開啟通知，可至手機設定中允許", "info");
+        }
+      });
     }
   </script>
 </body>
