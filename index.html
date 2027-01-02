@@ -80,7 +80,6 @@
       border-color: var(--accent) !important;
       box-shadow: 0 0 0 3px rgba(214, 125, 106, 0.14);
     }
-    /* 修正 iPhone 日期與時間輸入框過小的問題 */
     input[type="date"], input[type="time"] {
       -webkit-appearance: none;
       appearance: none;
@@ -90,7 +89,6 @@
       width: 100%;
       box-sizing: border-box;
     }
-    /* 修正 iPhone 點擊輸入框／搜尋框時畫面自動放大的問題 */
     @media screen and (max-width: 768px) {
       input[type="text"], input[type="number"]:not(.cart-input), input[type="date"], input[type="time"], select, textarea {
         font-size: 16px !important;
@@ -209,7 +207,7 @@
       <p id="bootMsg" class="text-xs font-bold text-[#8C7F77] tracking-widest">正在驗證身分...</p>
     </div>
 
-    <!-- 桌面 App 首次登入畫面（戶號 + 稱呼，輸入一次永久免重登） -->
+    <!-- 桌面 App 首次登入畫面 -->
     <div id="pwaLoginView" class="glass-card p-6 text-center hide">
       <img src="./icon.png?v=2" class="w-16 h-16 rounded-2xl mx-auto mb-3 shadow-sm border border-[#EFEBE6]">
       <h2 class="text-lg font-black text-[#4A3B34] mb-1">歡迎使用桌面版許願池</h2>
@@ -230,7 +228,7 @@
 
     <div id="lobbyView" class="hide"><div id="lobbyList" class="min-h-[300px] pb-6"></div></div>
 
-    <!-- 開團頁 (10 秒極簡版 + 照片/PDF/Excel/文字 AI 辨識) -->
+    <!-- 開團頁 -->
     <div id="createView" class="glass-card p-6 hide">
       <div class="flex justify-between items-center mb-4 border-b pb-3">
         <h2 class="text-lg font-bold tracking-widest"><i class="fa-solid fa-wand-magic-sparkles text-[#D67D6A] mr-2"></i>快速開團</h2>
@@ -399,7 +397,7 @@
     function openTextModal(text, title) { document.getElementById("textViewerTitle").innerText = title; document.getElementById("textViewerContent").value = text; document.getElementById("textViewerModal").classList.remove("hide"); }
     function copyFromTextViewer() { navigator.clipboard.writeText(document.getElementById("textViewerContent").value); showToast("內容已複製"); document.getElementById("textViewerModal").classList.add("hide"); }
 
-       const SKELETON_HTML = `<div class="glass-card p-10 text-center mt-2"><img src="./icon.png?v=2" class="w-12 h-12 rounded-2xl mx-auto mb-3 shadow-sm border border-[#EFEBE6] animate-bounce" onerror="this.style.display='none'"><div class="loader mx-auto mb-2.5"></div><p class="text-xs font-bold text-[#8C7F77] tracking-widest">資料同步中，請稍候...</p></div>`;
+    const SKELETON_HTML = `<div class="glass-card p-10 text-center mt-2"><div class="loader mx-auto mb-3"></div><p class="text-xs font-bold text-[#8C7F77] tracking-widest">資料載入中...</p></div>`;
     const EMPTY_HTML = (msg) => `<div class="text-center py-14 text-[#A69A94] bg-white border border-dashed border-[#EFEBE6] rounded-3xl mt-4"><i class="fa-solid fa-box-open text-4xl mb-3 text-[#EFEBE6]"></i><p class="text-sm font-bold">目前無紀錄</p><p class="text-xs mt-1">${msg}</p></div>`;
 
     // ==================== GAS API 呼叫封裝 ====================
@@ -433,7 +431,7 @@
       return data;
     }
 
-    // ==================== 啟動流程 (LINE LIFF + 桌面 App 戶號稱呼永久免重登) ====================
+    // ==================== 啟動流程 ====================
     async function bootWithCurrentAuth() {
       document.getElementById("bootMsg").innerText = "正在讀取您的社區資料...";
       const me = await callAPI("getMe");
@@ -469,7 +467,6 @@
         fetchLobbyData();
       } else if (targetGroupId) {
         if (autoShare) {
-          // 清除網址上的 autoShare，避免重新整理重複跳出
           try { window.history.replaceState({}, "", window.location.pathname + "?id=" + encodeURIComponent(targetGroupId)); } catch(e) {}
           loadGroupDetail(targetGroupId, true, false, autoShare);
           fetchLobbyData(false);
@@ -660,22 +657,16 @@
       }
     }
 
-       // ==================== LINE Flex Message 群組分享（修正桌面 App 無法喚醒 LINE） ====================
+    // ==================== LINE Flex Message 群組分享（桌面 App 原生喚醒 LINE 不留白畫面） ====================
     async function shareGroupToLine(group, type = "open") {
       const liffUrl = `https://liff.line.me/${LIFF_ID}?id=${group.groupId}`;
       const isArrival = type === "arrival";
       const badgeText = isArrival ? "🚚 到貨通知" : "🔥 新團開跑";
 
-      // 只要不是在 LINE 內部開啟（例如桌面 App 或 Safari），就直接喚醒 LINE 並帶自動分享參數
       const inLineClient = (typeof liff !== "undefined" && liff.isInClient && liff.isInClient());
       if (!inLineClient || !liff.isApiAvailable("shareTargetPicker")) {
-        const jumpUrl = `${liffUrl}&autoShare=${type}`;
         showToast("正在開啟 LINE 準備分享...", "info");
-        const opened = window.open(jumpUrl, "_blank");
-        if (!opened) {
-          window.location.href = jumpUrl;
-        
-        }
+        window.location.href = `line://app/${LIFF_ID}?id=${group.groupId}&autoShare=${type}`;
         return;
       }
 
@@ -723,7 +714,6 @@
         showToast("分享已取消或發生錯誤", "info");
       }
     }
-
 
     // ==================== 大廳資料與三大頁籤 ====================
     async function fetchLobbyData(isManual = false) {
@@ -1003,7 +993,7 @@
       document.getElementById("lobbyList").innerHTML = h;
     }
 
-    // ==================== 開團與 AI 菜單 (照片 / PDF / Excel / 文字) ====================
+    // ==================== 開團與 AI 菜單 ====================
     function renderCreateGroupView(c = null) {
       showView("createView");
       document.getElementById("c_groupName").value = c ? `${c.groupName}(重開)` : "";
