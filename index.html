@@ -24,6 +24,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
@@ -157,18 +158,8 @@
           <input type="text" id="p_lineUrl" placeholder="https://line.me/ti/p/...（不含 ~ 的個人連結）" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-3 text-xs font-bold outline-none">
           <p class="text-[10px] text-[#8C7D74] mt-1.5 leading-relaxed bg-[#F4FBF6] border border-[#CBEAD5] rounded-lg p-2">💡 <b>僅限貼「個人連結」</b>（勿填 LINE ID，沒開搜尋也能直接打開）：<br>LINE 首頁 → 右上加好友 → 行動條碼 → 我的行動條碼 → <b>複製連結</b></p>
         </div>
-        <div id="p_pwaBox" class="hide bg-[#FCFAEF] border border-[#F1E3C6] rounded-2xl p-3">
-          <div class="flex justify-between items-center">
-            <div>
-              <div class="text-[10px] font-bold text-[#8C7F77]">📱 桌面 App 專屬登入碼（永久免重登）</div>
-              <div id="p_pwaTokenText" class="text-lg font-black tracking-[0.2em] text-[#D67D6A] mt-0.5">------</div>
-            </div>
-            <button type="button" onclick="copyPwaToken()" class="bg-[#D67D6A] text-white text-xs font-bold px-3 py-2 rounded-xl active:scale-95">複製</button>
-          </div>
-          <p class="text-[10px] text-[#8C7D74] mt-1.5 leading-relaxed">從手機桌面圖示開啟時貼上這 6 碼，以後打開就不會再跳 LINE 登入囉！</p>
-        </div>
         <button id="btnSaveProfile" onclick="saveProfile()" class="w-full fab-btn text-white font-bold py-3.5 rounded-xl tracking-widest mt-1">完成綁定</button>
-        <button id="btnPwaLogout" type="button" onclick="logoutPwa()" class="hide w-full text-xs font-bold text-[#A69A94] py-2">登出此裝置（切換登入碼）</button>
+        <button id="btnPwaLogout" type="button" onclick="logoutPwa()" class="hide w-full text-xs font-bold text-[#A69A94] py-2">登出此裝置（切換帳號）</button>
       </div>
     </div>
   </div>
@@ -202,34 +193,43 @@
       <p id="bootMsg" class="text-xs font-bold text-[#8C7F77] tracking-widest">正在驗證身分...</p>
     </div>
 
-    <!-- 桌面 App 首次綁定畫面（永久免重登） -->
+    <!-- 桌面 App 首次登入畫面（戶號 + 稱呼，輸入一次永久免重登） -->
     <div id="pwaLoginView" class="glass-card p-6 text-center hide">
       <img src="./icon.png?v=2" class="w-16 h-16 rounded-2xl mx-auto mb-3 shadow-sm border border-[#EFEBE6]">
-      <h2 class="text-lg font-black text-[#4A3B34] mb-1">桌面 App 專屬登入</h2>
-      <p class="text-xs text-[#8C7F77] font-bold mb-4 leading-relaxed">輸入一次您的 6 碼專屬登入碼，<br>以後打開就永久保持登入、不再跳轉 LINE！</p>
-      <input type="text" id="pwaCodeInput" maxlength="6" placeholder="輸入 6 碼登入碼" class="w-full text-center text-xl font-black tracking-[0.3em] uppercase bg-[#FDFBF8] border border-[#EFEBE6] rounded-2xl py-3.5 mb-3 outline-none">
-      <button id="btnPwaLogin" onclick="submitPwaCode()" class="w-full fab-btn text-white font-bold py-3.5 rounded-2xl tracking-widest text-sm mb-4">綁定並登入</button>
-      <div class="text-left bg-[#FCFAEF] border border-[#F1E3C6] rounded-2xl p-3.5 text-[11px] text-[#8C7D74] space-y-1 leading-relaxed">
-        <div class="font-black text-[#5C4B43]">💡 哪裡看我的 6 碼登入碼？</div>
-        <div>1. 先從 <b>LINE 群組</b> 打開美少女許願池</div>
-        <div>2. 點右上角<b>自己的名字</b>（例如 👤 E16）</div>
-        <div>3. 複製裡面的<b>「桌面 App 專屬登入碼」</b>回來貼上即可！</div>
+      <h2 class="text-lg font-black text-[#4A3B34] mb-1">歡迎使用桌面版許願池</h2>
+      <p class="text-xs text-[#8C7F77] font-bold mb-4 leading-relaxed">輸入一次您的戶號與稱呼，<br>以後點開就自動登入、不再跳轉 LINE！</p>
+      <div class="space-y-2.5 mb-4 text-left">
+        <div>
+          <label class="block text-[10px] font-bold text-[#8C7F77] mb-1 ml-1">戶號 *</label>
+          <input type="text" id="pwaDoorInput" placeholder="例：E16" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-2xl px-4 py-3 text-sm font-black uppercase outline-none">
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-[#8C7F77] mb-1 ml-1">稱呼 *（與 LINE 綁定時相同）</label>
+          <input type="text" id="pwaNickInput" placeholder="例：Shiang :)" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+        </div>
       </div>
+      <button id="btnPwaLogin" onclick="submitPwaDoorLogin()" class="w-full fab-btn text-white font-bold py-3.5 rounded-2xl tracking-widest text-sm mb-3">登入並記住此裝置</button>
+      <p class="text-[10px] text-[#A69A94] font-bold">若尚未註冊過，請先從 LINE 群組連結打開完成首次綁定喔！</p>
     </div>
 
     <div id="lobbyView" class="hide"><div id="lobbyList" class="min-h-[300px] pb-6"></div></div>
 
-    <!-- 開團頁 (10 秒極簡版) -->
+    <!-- 開團頁 (10 秒極簡版 + 照片/PDF/Excel/文字 AI 辨識) -->
     <div id="createView" class="glass-card p-6 hide">
       <div class="flex justify-between items-center mb-4 border-b pb-3">
         <h2 class="text-lg font-bold tracking-widest"><i class="fa-solid fa-wand-magic-sparkles text-[#D67D6A] mr-2"></i>快速開團</h2>
         <button onclick="switchTab('calendar')" class="w-8 h-8 bg-gray-50 text-gray-400 rounded-full"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="space-y-4">
-        <div class="bg-[#FCFAEF] p-4 rounded-2xl border border-dashed border-[#D67D6A] relative">
-          <input type="file" accept="image/*" multiple onchange="processAIUpload(event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
-          <div class="text-xs font-black py-2 text-center text-[#D67D6A]"><i class="fa-solid fa-camera mr-1.5"></i> ① 拍菜單自動填寫（可多張一起）</div>
-          <div id="aiStatus" class="hide text-[10px] text-[#D67D6A] text-center mt-1 font-bold"><i class="fa-solid fa-spinner fa-spin"></i> AI 努力辨識中...</div>
+        <div class="space-y-2">
+          <div class="bg-[#FCFAEF] p-4 rounded-2xl border border-dashed border-[#D67D6A] relative">
+            <input type="file" accept="image/*,.pdf,.xlsx,.xls,.csv" multiple onchange="processAIUpload(event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+            <div class="text-xs font-black py-1.5 text-center text-[#D67D6A]"><i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i> ① 上傳菜單自動填寫（照片 / PDF / Excel）</div>
+            <div id="aiStatus" class="hide text-[10px] text-[#D67D6A] text-center mt-1 font-bold"><i class="fa-solid fa-spinner fa-spin"></i> AI 努力辨識中...</div>
+          </div>
+          <button type="button" onclick="processAIText()" class="w-full bg-white border border-[#EFEBE6] text-[#8C7F77] text-xs font-bold py-2.5 rounded-xl active:scale-95">
+            <i class="fa-regular fa-paste text-[#D67D6A] mr-1"></i> 或直接貼上文字價目表讓 AI 整理
+          </button>
         </div>
         <div>
           <label class="block text-[11px] font-bold text-[#8C7F77] mb-1 ml-1">② 團購主題 *</label>
@@ -317,7 +317,7 @@
   </nav>
 
   <script>
-     // ==================== ⚠️ 上線前只需修改這 2 行 ====================
+    // ==================== ⚠️ 上線前只需修改這 2 行 ====================
     const LIFF_ID = "2013493495-rTPyW9AS";
     const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwhp_ONZ-g-o_gWk332w1v0iM49dqxjEzPg39fIGbYucO0iYFQXbFkkSN0U4cPTSt9q/exec";
     // ===================================================================
@@ -376,7 +376,7 @@
     const SKELETON_HTML = `<div class="p-4 w-full"><div class="animate-pulse h-24 bg-[#FDFBF8] border border-[#EFEBE6] rounded-2xl mb-4"></div><div class="animate-pulse h-24 bg-[#FDFBF8] border border-[#EFEBE6] rounded-2xl mb-4"></div></div>`;
     const EMPTY_HTML = (msg) => `<div class="text-center py-14 text-[#A69A94] bg-white border border-dashed border-[#EFEBE6] rounded-3xl mt-4"><i class="fa-solid fa-box-open text-4xl mb-3 text-[#EFEBE6]"></i><p class="text-sm font-bold">目前無紀錄</p><p class="text-xs mt-1">${msg}</p></div>`;
 
-    // ==================== GAS API 呼叫封裝 (支援 LINE Token 與 桌面 App 登入碼) ====================
+    // ==================== GAS API 呼叫封裝 ====================
     async function callAPI(action, payload = {}) {
       const res = await fetch(GAS_API_URL, {
         method: "POST",
@@ -400,14 +400,14 @@
           return { success: false, code: "RELOGGING", message: "正在自動更新 LINE 登入..." };
         }
         sessionStorage.removeItem("WP_AUTH_RETRIED");
-        AppSwal.fire("驗證失敗", data.message || "請重新開啟連結或輸入登入碼", "warning");
+        AppSwal.fire("驗證失敗", data.message || "請重新開啟連結或輸入戶號稱呼登入", "warning");
       } else if (data.success) {
         sessionStorage.removeItem("WP_AUTH_RETRIED");
       }
       return data;
     }
 
-    // ==================== 啟動流程 (LINE LIFF + 桌面 App 永久免重登) ====================
+    // ==================== 啟動流程 (LINE LIFF + 桌面 App 戶號稱呼永久免重登) ====================
     async function bootWithCurrentAuth() {
       document.getElementById("bootMsg").innerText = "正在讀取您的社區資料...";
       const me = await callAPI("getMe");
@@ -457,7 +457,7 @@
           return;
         }
 
-        // 1. 若已有桌面 App 登入碼，直接使用（0 跳轉、永不過期）
+        // 1. 已有桌面 App 永久通行證，直接使用（0 跳轉、永不過期）
         const savedPwa = getLS("WP_PwaToken").trim().toUpperCase();
         if (savedPwa) {
           pwaToken = savedPwa;
@@ -466,7 +466,7 @@
           return;
         }
 
-        // 2. 若是從桌面主畫面開啟且尚未綁定登入碼，直接顯示 6 碼輸入畫面（不跳轉 Safari）
+        // 2. 從桌面主畫面首次開啟，顯示「戶號 + 稱呼」登入畫面（不跳轉 Safari）
         if (isStandaloneApp()) {
           showView("pwaLoginView");
           return;
@@ -490,30 +490,24 @@
       }
     });
 
-    async function submitPwaCode() {
-      const code = document.getElementById("pwaCodeInput").value.trim().toUpperCase();
-      if (code.length < 4) return showToast("請輸入正確的 6 碼登入碼", "error");
+    async function submitPwaDoorLogin() {
+      const door = document.getElementById("pwaDoorInput").value.trim().toUpperCase();
+      const nick = document.getElementById("pwaNickInput").value.trim();
+      if (!door || !nick) return showToast("請輸入戶號與稱呼", "error");
       const btn = document.getElementById("btnPwaLogin");
-      btn.disabled = true; btn.innerText = "驗證中...";
-      pwaToken = code;
-      idToken = "";
-      const me = await callAPI("getMe");
-      btn.disabled = false; btn.innerText = "綁定並登入";
-      if (me.success) {
-        setLS("WP_PwaToken", code);
-        showToast("🎉 綁定成功！以後免再重登");
+      btn.disabled = true; btn.innerText = "登入中...";
+      const res = await callAPI("pwaLoginByDoor", { doorNumber: door, nickname: nick });
+      btn.disabled = false; btn.innerText = "登入並記住此裝置";
+      if (res.success && res.pwaToken) {
+        pwaToken = res.pwaToken;
+        idToken = "";
+        setLS("WP_PwaToken", pwaToken);
+        showToast("🎉 登入成功！以後免再重登");
         showView("bootView");
         await bootWithCurrentAuth();
       } else {
-        pwaToken = "";
-        showToast(me.message || "登入碼錯誤，請重新確認", "error");
+        showToast(res.message || "登入失敗，請確認戶號與稱呼", "error");
       }
-    }
-
-    function copyPwaToken() {
-      if (!userProfile.pwaToken) return;
-      navigator.clipboard.writeText(userProfile.pwaToken);
-      showToast("已複製 6 碼登入碼！");
     }
 
     function logoutPwa() {
@@ -568,12 +562,6 @@
       document.getElementById("p_door").value = userProfile.doorNumber || "";
       document.getElementById("p_nickname").value = userProfile.nickname || userProfile.displayName || "";
       document.getElementById("p_lineUrl").value = userProfile.hostLineUrl || "";
-      if (userProfile.pwaToken) {
-        document.getElementById("p_pwaTokenText").innerText = userProfile.pwaToken;
-        document.getElementById("p_pwaBox").classList.remove("hide");
-      } else {
-        document.getElementById("p_pwaBox").classList.add("hide");
-      }
       document.getElementById("btnPwaLogout").classList.toggle("hide", !isStandaloneApp());
       document.getElementById("profileModal").classList.remove("hide");
     }
@@ -972,7 +960,7 @@
       document.getElementById("lobbyList").innerHTML = h;
     }
 
-    // ==================== 開團與 AI 菜單 ====================
+    // ==================== 開團與 AI 菜單 (照片 / PDF / Excel / 文字) ====================
     function renderCreateGroupView(c = null) {
       showView("createView");
       document.getElementById("c_groupName").value = c ? `${c.groupName}(重開)` : "";
@@ -1019,52 +1007,106 @@
       });
     }
 
+    async function applyAIRecognitionResult(res, label) {
+      if (res.success && res.data) {
+        const newItems = res.data.items || [];
+        const hasExisting = Array.from(document.querySelectorAll("#menuItemList .item-name")).some(el => el.value.trim() !== "");
+
+        let shouldAppend = false;
+        if (hasExisting) {
+          const pick = await AppSwal.fire({
+            title: `辨識出 ${newItems.length} 個品項`,
+            text: "目前已輸入部分商品，要怎麼加入？",
+            icon: "question",
+            showCancelButton: true,
+            confirmButtonText: "➕ 追加到現有清單",
+            cancelButtonText: "覆蓋全部重來"
+          });
+          shouldAppend = pick.isConfirmed;
+        }
+
+        if (res.data.groupName && !document.getElementById("c_groupName").value.trim()) {
+          document.getElementById("c_groupName").value = res.data.groupName;
+        }
+        if (!shouldAppend) document.getElementById("menuItemList").innerHTML = "";
+        newItems.forEach(i => addMenuItemRow(i.name, i.price));
+        showToast(`已成功辨識${label}（共 ${newItems.length} 項）！`);
+      } else {
+        showToast(res.message || "AI 辨識失敗", "error");
+      }
+    }
+
     async function processAIUpload(event) {
       const files = Array.from(event.target.files || []);
       event.target.value = "";
       if (files.length === 0) return;
 
       const statusEl = document.getElementById("aiStatus");
-      statusEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> AI 正在辨識 ${files.length} 張菜單...`;
+      statusEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> AI 正在解析 ${files.length} 個檔案...`;
       statusEl.classList.remove("hide");
 
       try {
-        const compressAsync = (file) => new Promise((resolve) => {
-          compressImage(file, 900, (b64) => resolve(b64.split(",")[1]));
-        });
-        const images = await Promise.all(files.map(compressAsync));
-        const res = await callAPI("recognizeMenuAI", { images });
-        statusEl.classList.add("hide");
+        const aiFiles = [];
+        const textChunks = [];
 
-        if (res.success && res.data) {
-          const newItems = res.data.items || [];
-          const hasExisting = Array.from(document.querySelectorAll("#menuItemList .item-name")).some(el => el.value.trim() !== "");
-
-          let shouldAppend = false;
-          if (hasExisting) {
-            const pick = await AppSwal.fire({
-              title: `辨識出 ${newItems.length} 個品項`,
-              text: "目前已輸入部分商品，要怎麼加入？",
-              icon: "question",
-              showCancelButton: true,
-              confirmButtonText: "➕ 追加到現有清單",
-              cancelButtonText: "覆蓋全部重來"
+        for (const file of files) {
+          const ext = (file.name.split(".").pop() || "").toLowerCase();
+          if (file.type.startsWith("image/")) {
+            const b64 = await new Promise((resolve) => compressImage(file, 900, (d) => resolve(d.split(",")[1])));
+            aiFiles.push({ mimeType: "image/jpeg", data: b64 });
+          } else if (ext === "pdf" || file.type === "application/pdf") {
+            const b64 = await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = (e) => resolve(String(e.target.result).split(",")[1]);
+              reader.onerror = reject;
+              reader.readAsDataURL(file);
             });
-            shouldAppend = pick.isConfirmed;
+            aiFiles.push({ mimeType: "application/pdf", data: b64 });
+          } else if (["xlsx", "xls", "csv"].includes(ext)) {
+            const buf = await file.arrayBuffer();
+            const wb = XLSX.read(buf, { type: "array" });
+            wb.SheetNames.forEach((sheetName) => {
+              const csv = XLSX.utils.sheet_to_csv(wb.Sheets[sheetName]);
+              if (csv && csv.trim()) textChunks.push(`【工作表：${sheetName}】\n${csv}`);
+            });
+          } else {
+            showToast(`不支援的檔案格式：${file.name}`, "warning");
           }
-
-          if (res.data.groupName && !document.getElementById("c_groupName").value.trim()) {
-            document.getElementById("c_groupName").value = res.data.groupName;
-          }
-          if (!shouldAppend) document.getElementById("menuItemList").innerHTML = "";
-          newItems.forEach(i => addMenuItemRow(i.name, i.price));
-          showToast(`已成功辨識 ${files.length} 張（共 ${newItems.length} 項）！`);
-        } else {
-          showToast(res.message || "AI 辨識失敗", "error");
         }
+
+        const res = await callAPI("recognizeMenuAI", {
+          files: aiFiles,
+          textContent: textChunks.join("\n\n")
+        });
+        statusEl.classList.add("hide");
+        await applyAIRecognitionResult(res, ` ${files.length} 個檔案`);
       } catch (err) {
         statusEl.classList.add("hide");
         showToast("辨識連線失敗：" + err.message, "error");
+      }
+    }
+
+    async function processAIText() {
+      const { value: rawText } = await AppSwal.fire({
+        title: "📋 貼上文字價目表",
+        input: "textarea",
+        inputPlaceholder: "直接把廠商傳來的 LINE 菜單文字貼在這裡，AI 會自動抓出品名與價格...",
+        showCancelButton: true,
+        confirmButtonText: "開始辨識",
+        cancelButtonText: "取消"
+      });
+      if (!rawText || !rawText.trim()) return;
+
+      const statusEl = document.getElementById("aiStatus");
+      statusEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> AI 正在整理文字菜單...`;
+      statusEl.classList.remove("hide");
+      try {
+        const res = await callAPI("recognizeMenuAI", { textContent: rawText.trim() });
+        statusEl.classList.add("hide");
+        await applyAIRecognitionResult(res, "文字菜單");
+      } catch (err) {
+        statusEl.classList.add("hide");
+        showToast("辨識失敗：" + err.message, "error");
       }
     }
 
@@ -1338,7 +1380,6 @@
         }).join("");
       }).join("");
 
-      // ✅ 已結單時預設折疊商品目錄
       const menuSectionHtml = isClosed
         ? `<div class="bg-white border border-[#EFEBE6] rounded-2xl mb-4 shadow-sm overflow-hidden">
             <div class="p-3.5 font-bold text-xs bg-[#FDFBF8] flex justify-between items-center cursor-pointer text-[#8C7F77]" onclick="togglePanel('closedMenuPanel', this.querySelector('i'))">
