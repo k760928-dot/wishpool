@@ -76,7 +76,7 @@
     }
     .nav-btn { transition: color 0.18s ease, transform 0.15s ease; }
     .nav-btn:active { transform: scale(0.94); }
-    input:not([type="checkbox"]):focus, select:focus, textarea:focus {
+    input:not([type="checkbox"]):not(.no-ring):focus, select:focus, textarea:focus {
       border-color: var(--accent) !important;
       box-shadow: 0 0 0 3px rgba(214, 125, 106, 0.14);
     }
@@ -263,7 +263,7 @@
             <h4 class="font-bold text-xs text-[#5C4B43]">🛒 商品內容</h4>
             <button type="button" onclick="addMenuItemRow()" class="text-[10px] bg-[#FDFBF8] border border-[#EFEBE6] px-2.5 py-1 rounded-md font-bold text-[#8C7F77]">➕ 新增</button>
           </div>
-          <div id="menuItemList" class="space-y-2"></div>
+          <div id="menuItemList" class="space-y-2.5"></div>
         </div>
 
         <div class="border border-[#EFEBE6] rounded-2xl overflow-hidden bg-[#FDFBF8]">
@@ -313,7 +313,7 @@
         </div>
         <div class="border border-[#EFEBE6] p-3.5 rounded-xl bg-[#FDFBF8] mt-4">
           <div class="flex justify-between items-center mb-2"><h4 class="font-bold text-xs text-[#5C4B43]">🛒 修改商品內容</h4><button type="button" onclick="addEditMenuItemRow()" class="text-[10px] bg-white border border-[#EFEBE6] text-[#8C7F77] px-2 py-1 rounded-md font-bold">➕ 新增</button></div>
-          <div id="e_menuItemList" class="space-y-2"></div>
+          <div id="e_menuItemList" class="space-y-2.5"></div>
         </div>
         <div class="flex gap-3 mt-5"><button type="button" onclick="document.getElementById('editSettingsModal').classList.add('hide')" class="flex-1 bg-[#FDFBF8] text-[#8C7F77] font-bold py-3 rounded-xl text-sm border border-[#EFEBE6]">取消</button><button type="button" onclick="saveEditSettings()" id="btnSaveEdit" class="flex-1 bg-[#D67D6A] text-white font-bold py-3 rounded-xl text-sm">儲存設定</button></div>
       </div>
@@ -1024,14 +1024,28 @@
       document.getElementById("c_shipping_fee").className = "hide";
       document.getElementById("menuItemList").innerHTML = "";
       const items = c?.items || [];
-      if (items.length > 0) items.forEach(i => addMenuItemRow(i.name, i.price, i.stock || "", i.variants || ""));
+      if (items.length > 0) items.forEach(i => addMenuItemRow(i.name, i.price, i.stock || ""));
       else addMenuItemRow();
     }
 
-    function addMenuItemRow(n = "", p = "", stock = "", variants = "") {
+    function addMenuItemRow(n = "", p = "", stock = "") {
       const row = document.createElement("div");
-      row.className = "bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 space-y-1.5";
-      row.innerHTML = `<div class="flex gap-1.5 items-center w-full"><input type="text" placeholder="品名" value="${esc(n)}" class="item-name flex-1 min-w-0 bg-white border border-[#EFEBE6] rounded-lg p-2 text-xs outline-none"><input type="number" placeholder="$" value="${p}" class="item-price w-14 shrink-0 bg-white border border-[#EFEBE6] rounded-lg p-2 text-xs text-center outline-none"><input type="number" placeholder="限量" value="${stock || ""}" class="item-stock w-14 shrink-0 bg-white border border-[#EFEBE6] rounded-lg p-2 text-xs text-center outline-none"><button type="button" onclick="this.parentElement.parentElement.remove()" class="text-red-300 px-1 shrink-0"><i class="fa-solid fa-xmark"></i></button></div><input type="text" placeholder="規格 (選填，逗號分隔，例：原味, 辣味)" value="${esc(variants)}" class="item-variants w-full bg-white border border-[#EFEBE6] rounded-lg px-2 py-1.5 text-[11px] outline-none">`;
+      row.className = "bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-2.5 space-y-2";
+      row.innerHTML = `
+        <div class="flex gap-1.5 items-center w-full">
+          <input type="text" placeholder="商品名稱" value="${esc(n)}" class="item-name flex-1 min-w-0 bg-white border border-[#EFEBE6] rounded-lg px-2.5 py-2 font-bold outline-none">
+          <button type="button" onclick="this.parentElement.parentElement.remove()" class="text-red-300 px-1.5 shrink-0 text-base"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="flex items-center bg-white border border-[#EFEBE6] rounded-lg px-2.5 focus-within:border-[#D67D6A]">
+            <span class="text-xs font-bold text-[#A69A94] mr-1">$</span>
+            <input type="number" placeholder="價格" value="${p}" class="item-price no-ring w-full min-w-0 py-1.5 font-bold outline-none bg-transparent">
+          </div>
+          <div class="flex items-center bg-white border border-[#EFEBE6] rounded-lg px-2.5 focus-within:border-[#D67D6A]">
+            <span class="text-[11px] font-bold text-[#A69A94] mr-1 shrink-0">限量</span>
+            <input type="number" placeholder="不限" value="${stock || ""}" class="item-stock no-ring w-full min-w-0 py-1.5 font-bold outline-none bg-transparent">
+          </div>
+        </div>`;
       document.getElementById("menuItemList").appendChild(row);
     }
 
@@ -1159,7 +1173,7 @@
         const n = row.querySelector(".item-name").value.trim();
         const p = parseFloat(row.querySelector(".item-price").value) || 0;
         const st = parseInt(row.querySelector(".item-stock").value) || 0;
-        const vr = row.querySelector(".item-variants").value.trim();
+        const vr = row.querySelector(".item-variants")?.value.trim() || "";
         if (n) items.push({ name: n, price: p, stock: st > 0 ? st : 0, variants: vr });
       });
       if (items.length === 0) return showToast("請至少新增一項商品", "error");
@@ -1915,14 +1929,28 @@
       document.getElementById("e_payAccount").value = g.paymentAccount || "";
       document.getElementById("e_coHosts").value = g.coHostDoors || "";
       document.getElementById("e_menuItemList").innerHTML = "";
-      (g.items || []).forEach(i => addEditMenuItemRow(i.name, i.price, i.stock || "", i.variants || ""));
+      (g.items || []).forEach(i => addEditMenuItemRow(i.name, i.price, i.stock || ""));
       document.getElementById("editSettingsModal").classList.remove("hide");
     }
 
-    function addEditMenuItemRow(n = "", p = "", stock = "", variants = "") {
+    function addEditMenuItemRow(n = "", p = "", stock = "") {
       const row = document.createElement("div");
-      row.className = "bg-white border border-[#EFEBE6] rounded-xl p-2 space-y-1.5";
-      row.innerHTML = `<div class="flex gap-1.5 items-center w-full"><input type="text" placeholder="品名" value="${esc(n)}" class="edit-item-name flex-1 min-w-0 bg-[#FDFBF8] border rounded-lg p-1.5 text-xs outline-none"><input type="number" placeholder="$" value="${p}" class="edit-item-price w-14 shrink-0 bg-[#FDFBF8] border rounded-lg p-1.5 text-xs text-center outline-none"><input type="number" placeholder="限量" value="${stock || ""}" class="edit-item-stock w-14 shrink-0 bg-[#FDFBF8] border rounded-lg p-1.5 text-xs text-center outline-none"><button type="button" onclick="this.parentElement.parentElement.remove()" class="text-red-300 px-1 shrink-0"><i class="fa-solid fa-xmark"></i></button></div><input type="text" placeholder="規格 (選填，逗號分隔)" value="${esc(variants)}" class="edit-item-variants w-full bg-[#FDFBF8] border rounded-lg px-2 py-1 text-[10px] outline-none">`;
+      row.className = "bg-white border border-[#EFEBE6] rounded-xl p-2.5 space-y-2";
+      row.innerHTML = `
+        <div class="flex gap-1.5 items-center w-full">
+          <input type="text" placeholder="商品名稱" value="${esc(n)}" class="edit-item-name flex-1 min-w-0 bg-[#FDFBF8] border border-[#EFEBE6] rounded-lg px-2.5 py-1.5 font-bold outline-none">
+          <button type="button" onclick="this.parentElement.parentElement.remove()" class="text-red-300 px-1.5 shrink-0 text-base"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="flex items-center bg-[#FDFBF8] border border-[#EFEBE6] rounded-lg px-2.5 focus-within:border-[#D67D6A]">
+            <span class="text-xs font-bold text-[#A69A94] mr-1">$</span>
+            <input type="number" placeholder="價格" value="${p}" class="edit-item-price no-ring w-full min-w-0 py-1.5 font-bold outline-none bg-transparent">
+          </div>
+          <div class="flex items-center bg-[#FDFBF8] border border-[#EFEBE6] rounded-lg px-2.5 focus-within:border-[#D67D6A]">
+            <span class="text-[11px] font-bold text-[#A69A94] mr-1 shrink-0">限量</span>
+            <input type="number" placeholder="不限" value="${stock || ""}" class="edit-item-stock no-ring w-full min-w-0 py-1.5 font-bold outline-none bg-transparent">
+          </div>
+        </div>`;
       document.getElementById("e_menuItemList").appendChild(row);
     }
 
@@ -1932,7 +1960,7 @@
         const n = r.querySelector(".edit-item-name").value.trim();
         const p = parseFloat(r.querySelector(".edit-item-price").value) || 0;
         const st = parseInt(r.querySelector(".edit-item-stock").value) || 0;
-        const vr = r.querySelector(".edit-item-variants").value.trim();
+        const vr = r.querySelector(".edit-item-variants")?.value.trim() || "";
         if (n) items.push({ name: n, price: p, stock: st > 0 ? st : 0, variants: vr });
       });
       const st = document.getElementById("e_shipping_type").value;
