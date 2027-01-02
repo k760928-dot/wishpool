@@ -130,7 +130,7 @@
     </div>
   </div>
 
-  <!-- 個人資料綁定彈窗 (極簡 3 欄必填) -->
+  <!-- 個人資料綁定彈窗 -->
   <div id="profileModal" class="fixed inset-0 bg-black/50 z-[70] flex items-center justify-center hide px-4 backdrop-blur-sm" onclick="if(event.target===this && userProfile.doorNumber)this.classList.add('hide')">
     <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
       <button id="btnCloseProfile" class="absolute top-4 right-4 w-8 h-8 bg-gray-50 rounded-full text-gray-400" onclick="document.getElementById('profileModal').classList.add('hide')"><i class="fa-solid fa-xmark"></i></button>
@@ -157,7 +157,18 @@
           <input type="text" id="p_lineUrl" placeholder="https://line.me/ti/p/...（不含 ~ 的個人連結）" class="w-full bg-[#FDFBF8] border border-[#EFEBE6] rounded-xl p-3 text-xs font-bold outline-none">
           <p class="text-[10px] text-[#8C7D74] mt-1.5 leading-relaxed bg-[#F4FBF6] border border-[#CBEAD5] rounded-lg p-2">💡 <b>僅限貼「個人連結」</b>（勿填 LINE ID，沒開搜尋也能直接打開）：<br>LINE 首頁 → 右上加好友 → 行動條碼 → 我的行動條碼 → <b>複製連結</b></p>
         </div>
+        <div id="p_pwaBox" class="hide bg-[#FCFAEF] border border-[#F1E3C6] rounded-2xl p-3">
+          <div class="flex justify-between items-center">
+            <div>
+              <div class="text-[10px] font-bold text-[#8C7F77]">📱 桌面 App 專屬登入碼（永久免重登）</div>
+              <div id="p_pwaTokenText" class="text-lg font-black tracking-[0.2em] text-[#D67D6A] mt-0.5">------</div>
+            </div>
+            <button type="button" onclick="copyPwaToken()" class="bg-[#D67D6A] text-white text-xs font-bold px-3 py-2 rounded-xl active:scale-95">複製</button>
+          </div>
+          <p class="text-[10px] text-[#8C7D74] mt-1.5 leading-relaxed">從手機桌面圖示開啟時貼上這 6 碼，以後打開就不會再跳 LINE 登入囉！</p>
+        </div>
         <button id="btnSaveProfile" onclick="saveProfile()" class="w-full fab-btn text-white font-bold py-3.5 rounded-xl tracking-widest mt-1">完成綁定</button>
+        <button id="btnPwaLogout" type="button" onclick="logoutPwa()" class="hide w-full text-xs font-bold text-[#A69A94] py-2">登出此裝置（切換登入碼）</button>
       </div>
     </div>
   </div>
@@ -188,7 +199,22 @@
   <main class="max-w-md mx-auto relative px-4 pt-5">
     <div id="bootView" class="glass-card p-10 text-center">
       <div class="loader mx-auto mb-4"></div>
-      <p id="bootMsg" class="text-xs font-bold text-[#8C7F77] tracking-widest">正在透過 LINE 驗證身分...</p>
+      <p id="bootMsg" class="text-xs font-bold text-[#8C7F77] tracking-widest">正在驗證身分...</p>
+    </div>
+
+    <!-- 桌面 App 首次綁定畫面（永久免重登） -->
+    <div id="pwaLoginView" class="glass-card p-6 text-center hide">
+      <img src="./icon.png?v=2" class="w-16 h-16 rounded-2xl mx-auto mb-3 shadow-sm border border-[#EFEBE6]">
+      <h2 class="text-lg font-black text-[#4A3B34] mb-1">桌面 App 專屬登入</h2>
+      <p class="text-xs text-[#8C7F77] font-bold mb-4 leading-relaxed">輸入一次您的 6 碼專屬登入碼，<br>以後打開就永久保持登入、不再跳轉 LINE！</p>
+      <input type="text" id="pwaCodeInput" maxlength="6" placeholder="輸入 6 碼登入碼" class="w-full text-center text-xl font-black tracking-[0.3em] uppercase bg-[#FDFBF8] border border-[#EFEBE6] rounded-2xl py-3.5 mb-3 outline-none">
+      <button id="btnPwaLogin" onclick="submitPwaCode()" class="w-full fab-btn text-white font-bold py-3.5 rounded-2xl tracking-widest text-sm mb-4">綁定並登入</button>
+      <div class="text-left bg-[#FCFAEF] border border-[#F1E3C6] rounded-2xl p-3.5 text-[11px] text-[#8C7D74] space-y-1 leading-relaxed">
+        <div class="font-black text-[#5C4B43]">💡 哪裡看我的 6 碼登入碼？</div>
+        <div>1. 先從 <b>LINE 群組</b> 打開美少女許願池</div>
+        <div>2. 點右上角<b>自己的名字</b>（例如 👤 E16）</div>
+        <div>3. 複製裡面的<b>「桌面 App 專屬登入碼」</b>回來貼上即可！</div>
+      </div>
     </div>
 
     <div id="lobbyView" class="hide"><div id="lobbyList" class="min-h-[300px] pb-6"></div></div>
@@ -292,19 +318,22 @@
 
   <script>
      // ==================== ⚠️ 上線前只需修改這 2 行 ====================
-    const LIFF_ID = "2013493495-rTPyW9AS"; // 例：2001234567-AbCdEfGh
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwhp_ONZ-g-o_gWk332w1v0iM49dqxjEzPg39fIGbYucO0iYFQXbFkkSN0U4cPTSt9q/exec"; // 例：https://script.google.com/macros/s/xxxx/exec
+    const LIFF_ID = "2013493495-rTPyW9AS";
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwhp_ONZ-g-o_gWk332w1v0iM49dqxjEzPg39fIGbYucO0iYFQXbFkkSN0U4cPTSt9q/exec";
     // ===================================================================
 
     let idToken = "";
+    let pwaToken = "";
     let userProfile = {};
     let announcementText = "歡迎光臨美少女許願池！領貨時請記得自備環保袋喔 ♻️";
     let currentTab = "calendar", globalGroupData = [], currentCalDate = new Date(), currentDetailData = null;
     let currentCoverBase64 = "", currentPayQrBase64 = "", currentFilterType = "all", isFetching = false;
     let payModalGroupId = "";
-    let detailCache = {}; // 團購明細持久化快取 (localStorage + 記憶體)
+    let detailCache = {};
     try { detailCache = JSON.parse(localStorage.getItem("WP_DetailCache") || "{}"); } catch(e) { detailCache = {}; }
     function saveDetailCache() { try { localStorage.setItem("WP_DetailCache", JSON.stringify(detailCache)); } catch(e) {} }
+    function isStandaloneApp() { return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || Boolean(window.navigator.standalone); }
+
     let deferredInstallPrompt = null;
     window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstallPrompt = e; if (currentTab === "calendar" && !document.getElementById("lobbyView").classList.contains("hide")) renderCalendar(); });
     function triggerA2HS() {
@@ -347,39 +376,103 @@
     const SKELETON_HTML = `<div class="p-4 w-full"><div class="animate-pulse h-24 bg-[#FDFBF8] border border-[#EFEBE6] rounded-2xl mb-4"></div><div class="animate-pulse h-24 bg-[#FDFBF8] border border-[#EFEBE6] rounded-2xl mb-4"></div></div>`;
     const EMPTY_HTML = (msg) => `<div class="text-center py-14 text-[#A69A94] bg-white border border-dashed border-[#EFEBE6] rounded-3xl mt-4"><i class="fa-solid fa-box-open text-4xl mb-3 text-[#EFEBE6]"></i><p class="text-sm font-bold">目前無紀錄</p><p class="text-xs mt-1">${msg}</p></div>`;
 
-    // ==================== GAS API 呼叫封裝 (免 CORS Preflight) ====================
+    // ==================== GAS API 呼叫封裝 (支援 LINE Token 與 桌面 App 登入碼) ====================
     async function callAPI(action, payload = {}) {
       const res = await fetch(GAS_API_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         redirect: "follow",
-        body: JSON.stringify({ action, idToken, payload })
+        body: JSON.stringify({ action, idToken, pwaToken, payload })
       });
       const data = await res.json();
       if (!data.success && data.code === "AUTH_ERROR") {
-        // 避免無限重新整理迴圈：LINE ID Token 有效期限為 1 小時，自動登出並重新取得新憑證
+        if (pwaToken && !idToken) {
+          localStorage.removeItem("WP_PwaToken");
+          pwaToken = "";
+          showView("pwaLoginView");
+          return data;
+        }
         const retried = sessionStorage.getItem("WP_AUTH_RETRIED");
-        if (!retried && typeof liff !== "undefined" && liff.isLoggedIn()) {
+        if (!retried && !isStandaloneApp() && typeof liff !== "undefined" && liff.isLoggedIn()) {
           sessionStorage.setItem("WP_AUTH_RETRIED", "1");
           liff.logout();
           liff.login({ redirectUri: window.location.href });
           return { success: false, code: "RELOGGING", message: "正在自動更新 LINE 登入..." };
         }
         sessionStorage.removeItem("WP_AUTH_RETRIED");
-        AppSwal.fire("LINE 驗證失敗", data.message || "請從 LINE 重新開啟連結，並確認後端 LINE_LOGIN_CHANNEL_ID 正確", "warning");
+        AppSwal.fire("驗證失敗", data.message || "請重新開啟連結或輸入登入碼", "warning");
       } else if (data.success) {
         sessionStorage.removeItem("WP_AUTH_RETRIED");
       }
       return data;
     }
 
-    // ==================== LIFF 啟動流程 ====================
+    // ==================== 啟動流程 (LINE LIFF + 桌面 App 永久免重登) ====================
+    async function bootWithCurrentAuth() {
+      document.getElementById("bootMsg").innerText = "正在讀取您的社區資料...";
+      const me = await callAPI("getMe");
+      if (!me.success) {
+        if (isStandaloneApp()) {
+          showView("pwaLoginView");
+        } else {
+          document.getElementById("bootMsg").innerText = "連線失敗：" + me.message;
+        }
+        return false;
+      }
+
+      userProfile = me.profile;
+      announcementText = me.announcement || announcementText;
+      if (userProfile.pwaToken) setLS("WP_PwaToken", userProfile.pwaToken);
+      updateUserBadge();
+
+      const lineUid = userProfile.lineUserId || userProfile.userId || (typeof liff !== "undefined" && liff.getDecodedIDToken && liff.getDecodedIDToken()?.sub);
+      if (lineUid) bindOneSignalUser(lineUid);
+
+      const params = new URLSearchParams(window.location.search);
+      const targetGroupId = params.get("id");
+
+      try {
+        const cachedLobby = JSON.parse(getLS("WP_LobbyCache") || "null");
+        if (cachedLobby && Array.isArray(cachedLobby)) globalGroupData = cachedLobby;
+      } catch(e) {}
+
+      if (!me.registered) {
+        showView("lobbyView");
+        openProfileModal(true);
+        fetchLobbyData();
+      } else if (targetGroupId) {
+        loadGroupDetail(targetGroupId);
+        fetchLobbyData(false);
+      } else {
+        switchTab("calendar");
+        fetchLobbyData(false);
+      }
+      return true;
+    }
+
     window.addEventListener("load", async () => {
       try {
         if (LIFF_ID.includes("請貼上") || GAS_API_URL.includes("請貼上")) {
           document.getElementById("bootMsg").innerText = "⚠️ 尚未在 index.html 填入 LIFF_ID 與 GAS_API_URL";
           return;
         }
+
+        // 1. 若已有桌面 App 登入碼，直接使用（0 跳轉、永不過期）
+        const savedPwa = getLS("WP_PwaToken").trim().toUpperCase();
+        if (savedPwa) {
+          pwaToken = savedPwa;
+          try { await liff.init({ liffId: LIFF_ID }); if (liff.isLoggedIn()) idToken = liff.getIDToken() || ""; } catch(e) {}
+          await bootWithCurrentAuth();
+          return;
+        }
+
+        // 2. 若是從桌面主畫面開啟且尚未綁定登入碼，直接顯示 6 碼輸入畫面（不跳轉 Safari）
+        if (isStandaloneApp()) {
+          showView("pwaLoginView");
+          return;
+        }
+
+        // 3. 一般 LINE / 瀏覽器環境，走標準 LIFF 登入
         await liff.init({ liffId: LIFF_ID });
         if (!liff.isLoggedIn()) {
           liff.login({ redirectUri: window.location.href });
@@ -390,44 +483,46 @@
           document.getElementById("bootMsg").innerText = "⚠️ 無法取得 LINE 憑證，請確認 LIFF Scope 已勾選 openid 與 profile";
           return;
         }
-
-        document.getElementById("bootMsg").innerText = "正在讀取您的社區資料...";
-        const me = await callAPI("getMe");
-        if (!me.success) {
-          document.getElementById("bootMsg").innerText = "連線失敗：" + me.message;
-          return;
-        }
-
-        userProfile = me.profile;
-        announcementText = me.announcement || announcementText;
-        updateUserBadge();
-
-        const lineUid = userProfile.userId || (liff.getDecodedIDToken && liff.getDecodedIDToken()?.sub);
-        if (lineUid) bindOneSignalUser(lineUid);
-
-        const params = new URLSearchParams(window.location.search);
-        const targetGroupId = params.get("id");
-
-        try {
-          const cachedLobby = JSON.parse(getLS("WP_LobbyCache") || "null");
-          if (cachedLobby && Array.isArray(cachedLobby)) globalGroupData = cachedLobby;
-        } catch(e) {}
-
-        if (!me.registered) {
-          showView("lobbyView");
-          openProfileModal(true);
-          fetchLobbyData();
-        } else if (targetGroupId) {
-          loadGroupDetail(targetGroupId);
-          fetchLobbyData(false);
-        } else {
-          switchTab("calendar");
-          fetchLobbyData(false);
-        }
+        await bootWithCurrentAuth();
       } catch (err) {
-        document.getElementById("bootMsg").innerText = "LIFF 初始化失敗：" + err.message;
+        if (isStandaloneApp()) showView("pwaLoginView");
+        else document.getElementById("bootMsg").innerText = "初始化失敗：" + err.message;
       }
     });
+
+    async function submitPwaCode() {
+      const code = document.getElementById("pwaCodeInput").value.trim().toUpperCase();
+      if (code.length < 4) return showToast("請輸入正確的 6 碼登入碼", "error");
+      const btn = document.getElementById("btnPwaLogin");
+      btn.disabled = true; btn.innerText = "驗證中...";
+      pwaToken = code;
+      idToken = "";
+      const me = await callAPI("getMe");
+      btn.disabled = false; btn.innerText = "綁定並登入";
+      if (me.success) {
+        setLS("WP_PwaToken", code);
+        showToast("🎉 綁定成功！以後免再重登");
+        showView("bootView");
+        await bootWithCurrentAuth();
+      } else {
+        pwaToken = "";
+        showToast(me.message || "登入碼錯誤，請重新確認", "error");
+      }
+    }
+
+    function copyPwaToken() {
+      if (!userProfile.pwaToken) return;
+      navigator.clipboard.writeText(userProfile.pwaToken);
+      showToast("已複製 6 碼登入碼！");
+    }
+
+    function logoutPwa() {
+      localStorage.removeItem("WP_PwaToken");
+      pwaToken = "";
+      document.getElementById("profileModal").classList.add("hide");
+      showView("pwaLoginView");
+      showToast("已登出此裝置", "info");
+    }
 
     function updateUserBadge() {
       const text = userProfile.doorNumber ? `${userProfile.doorNumber} ${userProfile.nickname}` : userProfile.displayName;
@@ -435,9 +530,9 @@
     }
 
     function showView(v) {
-      ["bootView", "lobbyView", "createView", "detailView"].forEach(id => document.getElementById(id).classList.add("hide"));
+      ["bootView", "pwaLoginView", "lobbyView", "createView", "detailView"].forEach(id => document.getElementById(id).classList.add("hide"));
       document.getElementById(v).classList.remove("hide");
-      document.getElementById("bottomNav").classList.toggle("hide", v === "bootView");
+      document.getElementById("bottomNav").classList.toggle("hide", v === "bootView" || v === "pwaLoginView");
       document.getElementById("fabCreate").classList.toggle("hide", !(v === "lobbyView" && (currentTab === "calendar" || currentTab === "hosted")));
       window.scrollTo(0, 0);
     }
@@ -473,6 +568,13 @@
       document.getElementById("p_door").value = userProfile.doorNumber || "";
       document.getElementById("p_nickname").value = userProfile.nickname || userProfile.displayName || "";
       document.getElementById("p_lineUrl").value = userProfile.hostLineUrl || "";
+      if (userProfile.pwaToken) {
+        document.getElementById("p_pwaTokenText").innerText = userProfile.pwaToken;
+        document.getElementById("p_pwaBox").classList.remove("hide");
+      } else {
+        document.getElementById("p_pwaBox").classList.add("hide");
+      }
+      document.getElementById("btnPwaLogout").classList.toggle("hide", !isStandaloneApp());
       document.getElementById("profileModal").classList.remove("hide");
     }
 
@@ -527,6 +629,7 @@
       btn.disabled = false; btn.innerText = "完成綁定";
       if (res.success) {
         userProfile = res.profile;
+        if (userProfile.pwaToken) setLS("WP_PwaToken", userProfile.pwaToken);
         updateUserBadge();
         document.getElementById("profileModal").classList.add("hide");
         showToast("設定已儲存！");
@@ -536,12 +639,12 @@
       }
     }
 
-    // ==================== LINE Flex Message 群組分享 (0 推播額度) ====================
+    // ==================== LINE Flex Message 群組分享 ====================
     async function shareGroupToLine(group, type = "open") {
-      if (!liff.isApiAvailable("shareTargetPicker")) {
+      if (typeof liff === "undefined" || !liff.isApiAvailable("shareTargetPicker")) {
         const liffUrl = `https://liff.line.me/${LIFF_ID}?id=${group.groupId}`;
         navigator.clipboard.writeText(`【${group.groupName}】開團囉！點此跟團：${liffUrl}`);
-        return showToast("已複製開團連結（請在 LINE 內開啟以使用精美卡片分享）", "info");
+        return showToast("已複製開團連結（貼到 LINE 群組即可）", "info");
       }
       const liffUrl = `https://liff.line.me/${LIFF_ID}?id=${group.groupId}`;
       const isArrival = type === "arrival";
@@ -607,7 +710,6 @@
           document.getElementById("recordBadge").style.display = needsAction ? "block" : "none";
           if (!document.getElementById("lobbyView").classList.contains("hide")) renderCurrentTab();
           if (isManual) showToast("已更新最新資料");
-          // ⚡ 背景靜默預抓進行中的團（最多 3 團），點開 0 秒顯示
           const activeIds = globalGroupData.filter(g => g.status === "開團中").slice(0, 3).map(g => g.groupId);
           setTimeout(() => {
             activeIds.forEach((gid, idx) => {
@@ -744,8 +846,7 @@
           : `<div class="space-y-2.5 mb-5">${list.map(g => `<div onclick="loadGroupDetail('${g.groupId}')" class="glass-card p-3.5 cursor-pointer active:scale-95 transition flex justify-between items-center"><div class="min-w-0 pr-2"><div class="font-bold text-sm text-[#5C4B43] truncate">${esc(g.groupName)}</div><div class="text-[10px] text-[#A69A94] font-bold mt-1">截單：${esc((g.deadline||"").slice(5,16))} ｜ 到貨：${esc(g.arrivalDate||"未定")}</div></div><span class="shrink-0 text-[10px] font-bold px-2.5 py-1 rounded-full ${g.status==='開團中'?'bg-[#FDF3F3] text-[#D67D6A]':'bg-gray-100 text-gray-500'}">${esc(g.status)}</span></div>`).join("")}</div>`;
       }
 
-      const isStandalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-      const showA2HS = !isStandalone && getLS("WP_HideA2HS") !== "1";
+      const showA2HS = !isStandaloneApp() && getLS("WP_HideA2HS") !== "1";
       const a2hsHtml = showA2HS
         ? `<div class="glass-card px-3.5 py-2.5 mb-3 flex items-center gap-2.5 bg-white"><img src="./icon.png?v=2" class="w-8 h-8 rounded-lg border border-[#EFEBE6] object-cover shrink-0" onerror="this.style.display='none'"><div class="min-w-0 flex-1 leading-tight"><div class="text-[11px] font-black text-[#4A3B34]">加入手機主畫面，開團像 App 一樣快</div><div class="text-[10px] text-[#8C7D74] mt-0.5">免重複找連結，一點就開</div></div><button onclick="triggerA2HS()" class="shrink-0 bg-[#D67D6A] text-white text-[10px] font-bold px-2.5 py-1.5 rounded-full active:scale-95">${deferredInstallPrompt ? '一鍵安裝' : '看教學'}</button><button onclick="setLS('WP_HideA2HS','1'); renderCalendar();" class="shrink-0 text-gray-300 px-1 text-xs" aria-label="關閉"><i class="fa-solid fa-xmark"></i></button></div>`
         : "";
@@ -920,7 +1021,7 @@
 
     async function processAIUpload(event) {
       const files = Array.from(event.target.files || []);
-      event.target.value = ""; // 允許再次選同一批或分次補傳
+      event.target.value = "";
       if (files.length === 0) return;
 
       const statusEl = document.getElementById("aiStatus");
@@ -1009,7 +1110,7 @@
         const newGroupCard = { groupId: res.groupId, groupName: gName, hostName: userProfile.nickname, hostDoor: userProfile.doorNumber, deadline: payload.deadline, shippingInfo: shipInfo, imageUrl: currentCoverBase64.startsWith("https://") ? currentCoverBase64 : "" };
         AppSwal.fire({
           title: "🎉 開團成功！",
-          text: "要立刻發送精美開團卡片到社區 LINE 群組嗎？",
+          text: "已自動推播通知大家！要順便發送卡片到 LINE 群組嗎？",
           icon: "success",
           showCancelButton: true,
           confirmButtonText: "📣 分享到 LINE 群組",
@@ -1035,7 +1136,6 @@
       showView("detailView");
       const cached = !skipCache ? detailCache[groupId] : null;
       if (cached) {
-        // ⚡ 先秒開快取畫面，背景靜默同步最新資料
         currentDetailData = cached;
         const showHostCached = forceHostView !== null ? forceHostView : (cached.group.isHost && currentTab === "hosted");
         if (showHostCached) renderHostDashboard(cached);
@@ -1111,7 +1211,6 @@
       const myShip = allMyTotal > 0 ? (shipCalc.type === "person" ? shipCalc.fee : (shipCalc.type === "item" ? Math.ceil(shipCalc.fee * allMyQty) : 0)) : 0;
       const grandTotal = allMyTotal + myShip;
 
-      // 進度條與跑馬燈
       let progressHtml = d.group.targetAmount > 0
         ? `<div class="mb-4 bg-white p-3.5 rounded-2xl border border-[#EFEBE6]"><div class="flex justify-between text-[11px] font-bold mb-1.5 text-[#8C7F77]"><span>${groupSales>=d.group.targetAmount?"✅ 已達標成團":"🚀 成團進度"}</span><span>$${groupSales} / $${d.group.targetAmount}</span></div><div class="w-full bg-[#FCFAEF] rounded-full h-2 overflow-hidden"><div class="bg-[#D67D6A] h-2" style="width:${Math.min(100, Math.round(groupSales/d.group.targetAmount*100))}%"></div></div></div>`
         : `<div class="mb-4 text-center text-[11px] font-bold text-[#D67D6A] bg-[#FDF3F3] border border-[#F7CAC9] py-2 rounded-xl">🔥 已累積 ${groupCount} 筆訂單！</div>`;
@@ -1122,7 +1221,6 @@
       tickerLines.push(tickerLines[0]);
       const tickerHtml = !isClosed ? `<div class="ticker-wrapper"><div class="ticker-move">${tickerLines.map(t => `<div class="ticker-item">${t}</div>`).join("")}</div></div>` : "";
 
-      // 🔥 全團熱賣排行面板 (可折疊)
       const rankItemsSorted = Object.keys(itemCounts).map(k => ({ name: k, qty: itemCounts[k] })).filter(x => x.qty > 0).sort((a, b) => b.qty - a.qty);
       let rankingHtml = "";
       if (rankItemsSorted.length > 0) {
@@ -1138,7 +1236,6 @@
         </div>`;
       }
 
-      // 計算每個基礎品名的已售數量 (限量庫存用)
       const soldByBase = {};
       d.orders.filter(o => o.orderType === "MAIN" && o.total > 0).forEach(o => {
         parseOrderItems(o.items).forEach(p => {
@@ -1147,7 +1244,6 @@
         });
       });
 
-      // 我的訂單區 + C2C 付款按鈕
       let myOrdersHtml = "";
       if (myMain.length > 0) {
         myOrdersHtml += `<div class="bg-[#FDFBF8] border border-[#EFEBE6] p-4 rounded-2xl mb-4 text-center">
@@ -1160,9 +1256,7 @@
         myMain.forEach((o, idx) => {
           const badge = o.isPaid === "已付款"
             ? `<span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-green-50 text-green-600 border border-green-200">✅ 已付款</span>`
-            : (o.isPaid === "待核帳"
-              ? `<span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-amber-50 text-amber-600 border border-amber-200">🔴 未付款</span>`
-              : `<span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-[#FDF3F3] text-[#D67D6A] border border-[#F7CAC9]">🔴 未付款</span>`);
+            : `<span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-[#FDF3F3] text-[#D67D6A] border border-[#F7CAC9]">🔴 未付款</span>`;
           const canEdit = !isClosed && o.isPaid === "未付款" && mySubOut.length === 0;
           myOrdersHtml += `<div class="bg-white border ${o.orderId===activeOrderId?"border-[#D67D6A]":"border-[#EFEBE6]"} rounded-2xl p-4 mb-3 shadow-sm">
             <div class="flex justify-between items-center mb-2 pb-2 border-b border-[#EFEBE6]"><span class="font-bold text-xs text-[#8C7F77]">單號 #${idx+1}</span>${badge}</div>
@@ -1174,7 +1268,6 @@
         });
       }
 
-      // 小團主分出 / 分入區塊
       let subHtml = "";
       mySubIn.forEach(o => {
         const paid = o.isPaid === "已付款";
@@ -1210,7 +1303,6 @@
         }
       }
 
-      // 購物車
       const targetOrder = activeOrderId ? myMain.find(o => o.orderId === activeOrderId) : null;
       let cartMap = {};
       if (targetOrder) parseOrderItems(targetOrder.items).forEach(p => cartMap[p.name] = p.qty);
@@ -1246,6 +1338,20 @@
         }).join("");
       }).join("");
 
+      // ✅ 已結單時預設折疊商品目錄
+      const menuSectionHtml = isClosed
+        ? `<div class="bg-white border border-[#EFEBE6] rounded-2xl mb-4 shadow-sm overflow-hidden">
+            <div class="p-3.5 font-bold text-xs bg-[#FDFBF8] flex justify-between items-center cursor-pointer text-[#8C7F77]" onclick="togglePanel('closedMenuPanel', this.querySelector('i'))">
+              <span>🛒 選購商品（已結單，點此展開查看）</span><i class="fa-solid fa-chevron-down transition-transform"></i>
+            </div>
+            <div id="closedMenuPanel" class="hide p-3 border-t border-[#EFEBE6] bg-[#FDFBF8]">${menuHtml}</div>
+          </div>`
+        : `<div class="bg-[#FDFBF8] border border-[#EFEBE6] rounded-2xl p-4 mb-4">
+            <h3 class="font-bold text-sm text-[#5C4B43] mb-3">${targetOrder ? "✏️ 修改訂單內容" : "🛒 選購商品"}</h3>
+            ${menuHtml}
+            <div class="mt-2 bg-white border border-[#EFEBE6] rounded-xl overflow-hidden"><button type="button" onclick="togglePanel('orderNoteWrap', this.querySelector('i'))" class="w-full px-3 py-2 text-left text-[11px] font-bold text-[#8C7F77] flex justify-between items-center"><span>📝 新增整筆備註（選填，如半糖去冰）</span><i class="fa-solid fa-chevron-down transition-transform ${(targetOrder && targetOrder.note) ? 'rotate-180' : ''}"></i></button><div id="orderNoteWrap" class="${(targetOrder && targetOrder.note) ? '' : 'hide'} px-3 pb-3"><textarea id="m_note" placeholder="例：整體需求或給團主的話" class="w-full border border-[#EFEBE6] rounded-lg p-2.5 text-xs bg-[#FDFBF8] outline-none" rows="2">${esc(targetOrder ? targetOrder.note : "")}</textarea></div></div>
+          </div>`;
+
       const hostSwitchBtn = d.group.isHost ? `<button onclick="renderHostDashboard(currentDetailData)" class="mb-3 w-full text-xs font-bold py-2.5 rounded-xl bg-[#FCFAEF] border border-[#F4E8C1] text-[#5C4B43]">👑 切換至團主對帳後台</button>` : "";
       const bottomBar = !isClosed ? `<div class="fixed left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-[#EFEBE6] p-4 flex justify-between items-center z-40" style="bottom:calc(60px + env(safe-area-inset-bottom));"><div><div class="text-[10px] text-[#A69A94] font-bold">🛒 本次金額</div><div class="text-2xl font-black text-[#D67D6A]">$<span id="m_totalAmount">0</span></div></div><button onclick="confirmOrder('${d.group.groupId}', '${targetOrder ? targetOrder.orderId : ""}')" class="bg-[#D67D6A] text-white px-7 py-3 rounded-2xl font-black text-sm shadow-md active:scale-95">${targetOrder ? "更新此單" : "確認送出"}</button></div>` : "";
 
@@ -1260,12 +1366,7 @@
             <div>🚚 運費：${esc(d.group.shippingInfo)}</div>
             <div>💳 收款：${esc(d.group.paymentInfo)}</div>
           </div>
-          ${progressHtml}${tickerHtml}${rankingHtml}${myOrdersHtml}${subHtml}
-          <div class="bg-[#FDFBF8] border border-[#EFEBE6] rounded-2xl p-4 mb-4">
-            <h3 class="font-bold text-sm text-[#5C4B43] mb-3">${targetOrder ? "✏️ 修改訂單內容" : "🛒 選購商品"}</h3>
-            ${menuHtml}
-            ${!isClosed ? `<div class="mt-2 bg-white border border-[#EFEBE6] rounded-xl overflow-hidden"><button type="button" onclick="togglePanel('orderNoteWrap', this.querySelector('i'))" class="w-full px-3 py-2 text-left text-[11px] font-bold text-[#8C7F77] flex justify-between items-center"><span>📝 新增整筆備註（選填，如半糖去冰）</span><i class="fa-solid fa-chevron-down transition-transform ${(targetOrder && targetOrder.note) ? 'rotate-180' : ''}"></i></button><div id="orderNoteWrap" class="${(targetOrder && targetOrder.note) ? '' : 'hide'} px-3 pb-3"><textarea id="m_note" placeholder="例：整體需求或給團主的話" class="w-full border border-[#EFEBE6] rounded-lg p-2.5 text-xs bg-[#FDFBF8] outline-none" rows="2">${esc(targetOrder ? targetOrder.note : "")}</textarea></div></div>` : ""}
-          </div>
+          ${progressHtml}${tickerHtml}${rankingHtml}${myOrdersHtml}${subHtml}${menuSectionHtml}
           <button onclick="switchTab(currentTab)" class="w-full text-[#A69A94] font-bold py-3.5 border border-[#EFEBE6] rounded-xl bg-[#FDFBF8]">返回大廳</button>
         </div>${bottomBar}`;
       calcTotal();
@@ -1551,7 +1652,6 @@
     }
 
     async function toggleHostStatus(orderId, nextStatus, type) {
-      // ⚡ 樂觀更新 UI，點擊後 0 秒變色，背景送出 GAS
       const target = currentDetailData.orders.find(o => o.orderId === orderId);
       const prev = target ? (type === "payment" ? target.isPaid : target.isPickedUp) : null;
       if (target) {
@@ -1615,7 +1715,7 @@
       const r = await AppSwal.fire({ title: "確定強制結單？", icon: "warning", showCancelButton: true });
       if (!r.isConfirmed) return;
       const res = await callAPI("closeGroup", { groupId });
-      if (res.success) { showToast("已結單"); loadGroupDetail(groupId, true, true); fetchLobbyData(false); }
+      if (res.success) { showToast("已結單並通知團員"); loadGroupDetail(groupId, true, true); fetchLobbyData(false); }
     }
 
     async function deleteGroupPrompt(groupId) {
@@ -1762,8 +1862,7 @@
 
     function togglePushNotification() {
       const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
-      if (isIOS && !isStandalone) {
+      if (isIOS && !isStandaloneApp()) {
         AppSwal.fire({
           title: "🔔 iPhone 開啟通知教學",
           html: `<div class="text-left text-xs space-y-2 leading-relaxed text-[#5C4B43]">
