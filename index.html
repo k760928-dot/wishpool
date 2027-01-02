@@ -660,15 +660,21 @@
       }
     }
 
-    // ==================== LINE Flex Message 群組分享（桌面 App 一鍵直跳 LINE 自動彈出分享） ====================
+       // ==================== LINE Flex Message 群組分享（修正桌面 App 無法喚醒 LINE） ====================
     async function shareGroupToLine(group, type = "open") {
       const liffUrl = `https://liff.line.me/${LIFF_ID}?id=${group.groupId}`;
       const isArrival = type === "arrival";
       const badgeText = isArrival ? "🚚 到貨通知" : "🔥 新團開跑";
 
-      if (typeof liff === "undefined" || !liff.isApiAvailable("shareTargetPicker")) {
-        // 桌面 App 直接帶 autoShare 跳轉 LINE，進 LINE 後自動彈出選擇傳送對象
-        window.location.href = `${liffUrl}&autoShare=${type}`;
+      // 只要不是在 LINE 內部開啟（例如桌面 App 或 Safari），就直接喚醒 LINE 並帶自動分享參數
+      const inLineClient = (typeof liff !== "undefined" && liff.isInClient && liff.isInClient());
+      if (!inLineClient || !liff.isApiAvailable("shareTargetPicker")) {
+        const jumpUrl = `${liffUrl}&autoShare=${type}`;
+        showToast("正在開啟 LINE 準備分享...", "info");
+        const opened = window.open(jumpUrl, "_blank");
+        if (!opened) {
+          window.location.href = jumpUrl;
+        }
         return;
       }
 
@@ -713,9 +719,10 @@
         }]);
         if (res) showToast("卡片已發送到 LINE！");
       } catch (e) {
-        showToast("分享已取消或未開啟 Share Target Picker", "info");
+        showToast("分享已取消或發生錯誤", "info");
       }
     }
+
 
     // ==================== 大廳資料與三大頁籤 ====================
     async function fetchLobbyData(isManual = false) {
