@@ -4,13 +4,19 @@
   <link rel="manifest" href="manifest.json">
   <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
   <script>
+    window._osInitError = "";
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     OneSignalDeferred.push(async function(OneSignal) {
-      await OneSignal.init({
-        appId: "89eb279f-e71b-4eca-8348-1ed3191300d2",
-        serviceWorkerParam: { scope: "/wishpool/" },
-        serviceWorkerPath: "OneSignalSDKWorker.js",
-      });
+      try {
+        await OneSignal.init({
+          appId: "89eb279f-e71b-4eca-8348-1ed3191300d2",
+          serviceWorkerParam: { scope: "/wishpool/" },
+          serviceWorkerPath: "/wishpool/OneSignalSDKWorker.js",
+        });
+      } catch (e) {
+        window._osInitError = e && e.message ? e.message : String(e);
+        console.error("OneSignal init error:", e);
+      }
     });
   </script>
 
@@ -331,9 +337,9 @@
   </nav>
 
   <script>
-     // ==================== ⚠️ 上線前只需修改這 2 行 ====================
-    const LIFF_ID = "2013493495-rTPyW9AS"; // 例：2001234567-AbCdEfGh
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwhp_ONZ-g-o_gWk332w1v0iM49dqxjEzPg39fIGbYucO0iYFQXbFkkSN0U4cPTSt9q/exec"; // 例：https://script.google.com/macros/s/xxxx/exec
+    // ==================== ⚠️ 上線前只需修改這 2 行 ====================
+    const LIFF_ID = "2013493495-rTPyW9AS";
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwhp_ONZ-g-o_gWk332w1v0iM49dqxjEzPg39fIGbYucO0iYFQXbFkkSN0U4cPTSt9q/exec";
     // ===================================================================
 
     let idToken = "";
@@ -2112,15 +2118,31 @@
 
       window.OneSignalDeferred = window.OneSignalDeferred || [];
       OneSignalDeferred.push(async function(OneSignal) {
-        if (OneSignal.Notifications.permission) {
-          showToast("✅ 已開啟通知！開團或到貨會提醒您");
-          updateBellUI(true);
-        } else {
-          await OneSignal.Notifications.requestPermission();
-          const granted = OneSignal.Notifications.permission;
-          updateBellUI(granted);
-          if (granted) showToast("🎉 通知開啟成功！");
-          else showToast("未開啟通知，可至手機設定中允許", "info");
+        if (window._osInitError) {
+          AppSwal.fire("OneSignal 初始化失敗", window._osInitError, "error");
+          return;
+        }
+        try {
+          if (!OneSignal.Notifications.permission) {
+            await OneSignal.Notifications.requestPermission();
+          }
+          if (OneSignal.Notifications.permission) {
+            if (!OneSignal.User.PushSubscription.optedIn) {
+              await OneSignal.User.PushSubscription.optIn();
+            }
+            const subId = OneSignal.User.PushSubscription.id;
+            updateBellUI(Boolean(subId));
+            if (subId) {
+              showToast("🎉 推播訂閱成功！可回 GAS 測推播了");
+            } else {
+              AppSwal.fire("尚未取得推播 ID", "權限已開，但 OneSignal 尚未配發訂閱 ID。請確認 OneSignal 後台 Web configuration 最底下的 Save 有按下儲存。", "warning");
+            }
+          } else {
+            updateBellUI(false);
+            showToast("未開啟通知，可至手機設定中允許", "info");
+          }
+        } catch (err) {
+          AppSwal.fire("訂閱失敗", err && err.message ? err.message : String(err), "error");
         }
       });
     }
