@@ -2069,7 +2069,7 @@
       }
     }
 
-        function bindOneSignalUser(lineUid) {
+    function bindOneSignalUser(lineUid) {
       window.OneSignalDeferred = window.OneSignalDeferred || [];
       OneSignalDeferred.push(async function(OneSignal) {
         try {
@@ -2171,52 +2171,6 @@
           }
         } catch (err) {
           AppSwal.fire("操作失敗", err && err.message ? err.message : String(err), "error");
-        }
-      });
-    }
-
-      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-      if (isIOS && !isStandaloneApp()) {
-        AppSwal.fire({
-          title: "🔔 iPhone 開啟通知教學",
-          html: `<div class="text-left text-xs space-y-2 leading-relaxed text-[#5C4B43]">
-            iPhone 必須先把網頁放到桌面，才能接收開團與到貨通知：<br>
-            1. 點下方中間「<b>分享</b>」按鈕<br>
-            2. 選擇「<b>加入主畫面</b>」<br>
-            3. 從<b>桌面新圖示</b>打開後，再點右上角鈴鐺即可！
-          </div>`,
-          confirmButtonText: "知道了"
-        });
-        return;
-      }
-
-      window.OneSignalDeferred = window.OneSignalDeferred || [];
-      OneSignalDeferred.push(async function(OneSignal) {
-        if (window._osInitError) {
-          AppSwal.fire("OneSignal 初始化失敗", window._osInitError, "error");
-          return;
-        }
-        try {
-          if (!OneSignal.Notifications.permission) {
-            await OneSignal.Notifications.requestPermission();
-          }
-          if (OneSignal.Notifications.permission) {
-            if (!OneSignal.User.PushSubscription.optedIn) {
-              await OneSignal.User.PushSubscription.optIn();
-            }
-            const subId = OneSignal.User.PushSubscription.id;
-            updateBellUI(Boolean(subId));
-            if (subId) {
-              showToast("🎉 推播訂閱成功！可回 GAS 測推播了");
-            } else {
-              AppSwal.fire("尚未取得推播 ID", "權限已開，但 OneSignal 尚未配發訂閱 ID。請確認 OneSignal 後台 Web configuration 最底下的 Save 有按下儲存。", "warning");
-            }
-          } else {
-            updateBellUI(false);
-            showToast("未開啟通知，可至手機設定中允許", "info");
-          }
-        } catch (err) {
-          AppSwal.fire("訂閱失敗", err && err.message ? err.message : String(err), "error");
         }
       });
     }
